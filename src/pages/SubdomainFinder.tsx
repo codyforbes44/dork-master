@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
 import { useTargetStore } from '@/hooks/useTarget';
+import { supabase } from '@/integrations/supabase/client';
 
 interface CrtShResult {
   issuer_ca_id: number;
