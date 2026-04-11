@@ -46,7 +46,7 @@ export default function Login() {
         style={{ backgroundImage: `url(${loginBg})` }}
       />
       <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
-      <div className="w-full max-w-sm space-y-8 text-center">
+      <div className="w-full max-w-sm space-y-8 text-center relative z-10">
         <div className="flex justify-center">
           <div className="h-16 w-16 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
             <Shield className="h-8 w-8 text-primary" />
