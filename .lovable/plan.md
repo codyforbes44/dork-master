@@ -1,82 +1,50 @@
 
-# 🔍 DorkMaster — Ultimate Recon & Dorking Suite
+
+# Firecrawl Integration for In-App Dork Results
 
 ## Overview
-A professional-grade web reconnaissance tool combining Google Dorking, multi-platform OSINT, and recon automation — built for bug bounty hunters, pentesters, and OSINT researchers.
+Add Firecrawl-powered scraping so users can execute Google dork queries and view results directly in the app, alongside the existing "open in new tab" flow.
 
-## Pages & Layout
+## Prerequisites
+- Link the existing Firecrawl connector to this project (connection already exists in workspace)
 
-### 1. **Dashboard / Home**
-- Clean dark-themed command-center UI
-- Target input (domain/IP) with quick-launch buttons
-- Recent searches (localStorage-based)
-- Stats overview (dorks available, categories, platforms)
+## Changes
 
-### 2. **Dork Engine** (Core Feature)
-- **150+ curated Google dorks** across 12+ categories:
-  - SQL Injection vectors, XSS endpoints, LFI/RFI paths
-  - Exposed login panels, admin pages, config files
-  - Database dumps, backup files, log files
-  - Sensitive directories, open redirects, SSRF targets
-  - API keys & tokens, .env files, .git exposure
-  - Camera/IoT devices, document leaks, email harvesting
-- Enter target domain → instantly generates all dork queries
-- One-click: opens dork in Google (new tab)
-- Filter by category, risk level (Critical/High/Medium/Low), platform
-- Copy individual dorks or bulk export
+### 1. Link Firecrawl Connector
+Use the `standard_connectors--connect` tool with `connector_id: firecrawl` to make `FIRECRAWL_API_KEY` available as an edge function secret.
 
-### 3. **Multi-Platform Search**
-- **Google** — dorking queries via link
-- **Shodan** — device/service discovery links
-- **GitHub** — code/secret exposure search links
-- **Censys** — certificate & host search
-- **crt.sh** — subdomain discovery via certificate transparency
-- **Web Archive (Wayback Machine)** — historical snapshots
-- **Pastebin/GitHub Gist** — leaked data search
-- **VirusTotal** — domain reputation
-- Each platform: pre-built query templates, one-click launch
+### 2. Create Edge Function: `firecrawl-search`
+- `supabase/functions/firecrawl-search/index.ts`
+- Accepts `{ query }` from the client, calls Firecrawl's `/v1/search` endpoint
+- Returns search results (title, URL, description, optional markdown content)
+- Includes CORS headers
 
-### 4. **Subdomain Finder**
-- Uses crt.sh API to discover subdomains (free, no API key)
-- Results table with subdomain, issuer, validity dates
-- Export to CSV
-- One-click dork generation for discovered subdomains
+### 3. Create API Client: `src/lib/api/firecrawl.ts`
+- Wrapper around `supabase.functions.invoke('firecrawl-search', ...)`
+- Types for search results
 
-### 5. **Results Workspace** (API-powered, optional)
-- If Firecrawl connector is enabled: scrape and display results directly in-app
-- Markdown-rendered scraped content
-- Save results to workspace for analysis
+### 4. Update Dork Engine UI (`DorkEngine.tsx`)
+- Add a "Scan" button (magnifying glass icon) next to each Google dork's copy/external-link buttons
+- Clicking "Scan" calls Firecrawl search with the generated dork query
+- Results appear in an expandable panel below the dork item showing:
+  - Result title + URL (clickable)
+  - Description snippet
+  - Optional "View Content" toggle to show scraped markdown
+- Loading spinner during search
+- Error state if Firecrawl isn't connected (with helpful message)
 
-### 6. **Custom Dork Builder**
-- Visual dork query builder with operators (site:, inurl:, intitle:, filetype:, ext:, intext:, cache:)
-- Operator reference guide
-- Save custom dorks to local collection
-- Import/export dork lists (JSON)
+### 5. Add Results Workspace Page (`src/pages/ResultsWorkspace.tsx`)
+- New route `/results` with sidebar link
+- Stores scraped results in localStorage
+- Table view of all past scrape results grouped by target
+- Click to expand and view full markdown content
+- Clear/export functionality
 
-### 7. **Cheat Sheet / Reference**
-- Google dorking operator reference
-- Shodan search filters guide
-- Common file extensions & what they reveal
-- Tips for effective recon
+### 6. Install `react-markdown` + `remark-gfm`
+For rendering scraped markdown content.
 
-## Design
-- **Dark theme** with hacker/cybersecurity aesthetic (dark navy/black backgrounds, neon green/cyan accents)
-- Monospace fonts for queries, clean sans-serif for UI
-- Responsive — works on desktop and tablet
-- Smooth animations, terminal-inspired elements
-- Risk-level color coding (red/orange/yellow/green)
+## Technical Details
+- Firecrawl connector does NOT use the gateway (`uses connector gateway: false`), so the API key is used directly in the edge function via `Deno.env.get('FIRECRAWL_API_KEY')`
+- Only the search endpoint is needed initially; scrape can be added later for deep-diving individual URLs
+- Results cached in localStorage to avoid redundant API calls
 
-## Tech Details
-- All dork data stored as structured TypeScript constants (no backend required for core features)
-- localStorage for search history, favorites, custom dorks
-- crt.sh API for subdomain discovery (free, CORS-friendly)
-- Optional Firecrawl integration for in-app scraping
-- No authentication required — instant access
-
-## Key Differentiators vs Existing Tools
-- Modern, polished React UI (not a basic HTML page)
-- Combined dorking + multi-platform OSINT in one tool
-- Visual dork builder (not just a list)
-- Risk-level categorization for prioritized hunting
-- Subdomain discovery with automatic dork generation
-- Export capabilities (CSV, JSON)
