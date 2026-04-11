@@ -1,3 +1,4 @@
+import { useEffect, useRef, useCallback } from 'react';
 import { Shield, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -5,10 +6,30 @@ import { useDisclaimerStore } from '@/hooks/useDisclaimer';
 
 export function DisclaimerModal() {
   const { acknowledged, acknowledge } = useDisclaimerStore();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Focus trap: auto-focus button on open
+  useEffect(() => {
+    if (!acknowledged) {
+      const timer = setTimeout(() => buttonRef.current?.focus(), 100);
+      return () => clearTimeout(timer);
+    }
+  }, [acknowledged]);
+
+  // Close on Escape
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      acknowledge();
+    }
+  }, [acknowledge]);
 
   return (
     <Dialog open={!acknowledged}>
-      <DialogContent className="sm:max-w-md border-primary/20" onPointerDownOutside={e => e.preventDefault()}>
+      <DialogContent
+        className="sm:max-w-md border-primary/20"
+        onPointerDownOutside={e => e.preventDefault()}
+        onEscapeKeyDown={acknowledge}
+      >
         <DialogHeader className="text-center sm:text-center">
           <div className="flex justify-center mb-3">
             <div className="h-14 w-14 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
@@ -31,7 +52,7 @@ export function DisclaimerModal() {
             </p>
           </DialogDescription>
         </DialogHeader>
-        <Button onClick={acknowledge} className="w-full mt-2 bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button ref={buttonRef} onClick={acknowledge} className="w-full mt-2 bg-primary text-primary-foreground hover:bg-primary/90">
           I Understand — Continue
         </Button>
       </DialogContent>

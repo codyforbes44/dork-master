@@ -3,12 +3,11 @@ import { Radar, Crosshair, Download, Search, ExternalLink, Loader2, FolderOpen }
 import { useWorkspaceStore } from '@/hooks/useWorkspace';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
 import { useTargetStore } from '@/hooks/useTarget';
-import { supabase } from '@/integrations/supabase/client';
 
 interface CrtShResult {
   issuer_ca_id: number;
@@ -35,15 +34,21 @@ export default function SubdomainFinder() {
     setLoading(true);
     setSearched(true);
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
       const fnUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/crtsh-proxy?domain=${encodeURIComponent(target.trim())}`;
       const res = await fetch(fnUrl, {
         headers: {
           'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
+        signal: controller.signal,
       });
-      if (!res.ok) throw new Error('Failed to fetch');
+      clearTimeout(timeout);
+      if (!res.ok) {
+        const errText = await res.text().catch(() => 'Unknown error');
+        throw new Error(`Request failed (${res.status}): ${errText}`);
+      }
       const data: CrtShResult[] = await res.json();
-      // Deduplicate by name_value
       const seen = new Set<string>();
       const unique = data.filter(r => {
         const key = r.name_value.toLowerCase();
@@ -53,8 +58,11 @@ export default function SubdomainFinder() {
       });
       setResults(unique.sort((a, b) => a.name_value.localeCompare(b.name_value)));
       toast({ title: 'Scan complete', description: `Found ${unique.length} unique subdomains` });
-    } catch {
-      toast({ title: 'Error', description: 'Failed to query crt.sh. Try again.', variant: 'destructive' });
+    } catch (err) {
+      const message = err instanceof DOMException && err.name === 'AbortError'
+        ? 'Request timed out after 15 seconds. Try again.'
+        : 'Failed to query crt.sh. Try again.';
+      toast({ title: 'Error', description: message, variant: 'destructive' });
       setResults([]);
     } finally {
       setLoading(false);
@@ -62,8 +70,8 @@ export default function SubdomainFinder() {
   };
 
   const exportCSV = () => {
-    const header = 'Subdomain,Issuer,Not Before,Not After\n';
-    const rows = results.map(r => `"${r.name_value}","${r.issuer_name}","${r.not_before}","${r.not_after}"`).join('\n');
+    const header = 'subdomain,discovered_at\n';
+    const rows = results.map(r => `"${r.name_value}","${r.not_before}"`).join('\n');
     const blob = new Blob([header + rows], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -75,7 +83,7 @@ export default function SubdomainFinder() {
 
   const dorkSubdomain = (subdomain: string) => {
     const q = encodeURIComponent(`site:${subdomain}`);
-    window.open(`https://www.google.com/search?q=${q}`, '_blank');
+    window.open(`https://www.google.com/search?q=${q}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -143,10 +151,10 @@ export default function SubdomainFinder() {
                         <TableCell className="text-xs text-muted-foreground">{r.not_before}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{r.not_after}</TableCell>
                         <TableCell className="flex gap-1">
-                          <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => dorkSubdomain(r.name_value)}>
+                          <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => dorkSubdomain(r.name_value)} aria-label="Search subdomain">
                             <ExternalLink className="h-3 w-3" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-6 w-6" title="Save to Workspace" onClick={() => {
+                          <Button size="icon" variant="ghost" className="h-6 w-6" aria-label="Save to workspace" onClick={() => {
                             useWorkspaceStore.getState().addFinding({
                               source: 'subdomain-finder',
                               title: r.name_value,
@@ -169,8 +177,10 @@ export default function SubdomainFinder() {
 
           {results.length === 0 && !loading && (
             <Card className="border-border">
-              <CardContent className="p-8 text-center">
+              <CardContent className="p-12 text-center">
+                <Radar className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
                 <p className="text-muted-foreground text-sm">No subdomains found for this domain.</p>
+                <p className="text-xs text-muted-foreground mt-1">Try a different domain or check the spelling.</p>
               </CardContent>
             </Card>
           )}
