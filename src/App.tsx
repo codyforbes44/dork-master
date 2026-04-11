@@ -3,8 +3,11 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/hooks/useAuth";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Layout } from "@/components/Layout";
 import { DisclaimerModal } from "@/components/DisclaimerModal";
+import Login from "./pages/Login";
 import Index from "./pages/Index";
 import DorkEngine from "./pages/DorkEngine";
 import MultiPlatform from "./pages/MultiPlatform";
@@ -24,21 +27,33 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <DisclaimerModal />
-        <Layout>
+        <AuthProvider>
           <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/dorks" element={<DorkEngine />} />
-            <Route path="/platforms" element={<MultiPlatform />} />
-            <Route path="/subdomains" element={<SubdomainFinder />} />
-            <Route path="/builder" element={<DorkBuilder />} />
-            <Route path="/favorites" element={<Favorites />} />
-            <Route path="/results" element={<ResultsWorkspace />} />
-            <Route path="/history" element={<RunHistory />} />
-            <Route path="/reference" element={<CheatSheet />} />
-            <Route path="*" element={<NotFound />} />
+            <Route path="/login" element={<Login />} />
+            <Route
+              path="*"
+              element={
+                <ProtectedRoute>
+                  <DisclaimerModal />
+                  <Layout>
+                    <Routes>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/dorks" element={<DorkEngine />} />
+                      <Route path="/platforms" element={<MultiPlatform />} />
+                      <Route path="/subdomains" element={<SubdomainFinder />} />
+                      <Route path="/builder" element={<DorkBuilder />} />
+                      <Route path="/favorites" element={<Favorites />} />
+                      <Route path="/results" element={<ResultsWorkspace />} />
+                      <Route path="/history" element={<RunHistory />} />
+                      <Route path="/reference" element={<CheatSheet />} />
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
           </Routes>
-        </Layout>
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

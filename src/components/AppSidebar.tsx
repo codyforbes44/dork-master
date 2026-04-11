@@ -1,8 +1,11 @@
-import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield, Star, FolderOpen, Target, History, AlertTriangle } from 'lucide-react';
+import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield, Star, FolderOpen, Target, History, AlertTriangle, LogOut } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useTargetStore } from '@/hooks/useTarget';
+import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import {
   Sidebar,
   SidebarContent,
@@ -34,6 +37,11 @@ export function AppSidebar() {
   const collapsed = state === 'collapsed';
   const location = useLocation();
   const { target } = useTargetStore();
+  const { user, signOut } = useAuth();
+
+  const avatarUrl = user?.user_metadata?.avatar_url;
+  const displayName = user?.user_metadata?.full_name || user?.email || '';
+  const initials = displayName.slice(0, 2).toUpperCase();
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border">
@@ -50,7 +58,6 @@ export function AppSidebar() {
           )}
         </div>
 
-        {/* Active Target — prominent at top */}
         {target && !collapsed && (
           <div className="rounded-md bg-primary/10 p-2.5 border border-primary/20">
             <div className="flex items-center gap-2 mb-1">
@@ -107,13 +114,34 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-3">
-        {!collapsed ? (
+      <SidebarFooter className="p-3 space-y-2">
+        {/* User info */}
+        {user && !collapsed && (
+          <div className="flex items-center gap-2 rounded-md bg-secondary/50 p-2 border border-border">
+            <Avatar className="h-6 w-6">
+              {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
+              <AvatarFallback className="text-[10px] bg-primary/10 text-primary">{initials}</AvatarFallback>
+            </Avatar>
+            <span className="text-xs text-foreground truncate flex-1 min-w-0">{displayName}</span>
+            <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={signOut} aria-label="Sign out">
+              <LogOut className="h-3 w-3 text-muted-foreground" />
+            </Button>
+          </div>
+        )}
+        {user && collapsed && (
+          <div className="flex justify-center">
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={signOut} aria-label="Sign out" title="Sign out">
+              <LogOut className="h-3.5 w-3.5 text-muted-foreground" />
+            </Button>
+          </div>
+        )}
+        {!collapsed && (
           <div className="flex items-center gap-1.5 justify-center text-muted-foreground/50">
             <AlertTriangle className="h-3 w-3" />
             <span className="text-[9px] uppercase tracking-wider">OSINT only — ethical use</span>
           </div>
-        ) : (
+        )}
+        {collapsed && (
           <div className="flex justify-center" title="OSINT only — ethical use">
             <AlertTriangle className="h-3 w-3 text-muted-foreground/50" />
           </div>
