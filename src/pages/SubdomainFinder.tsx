@@ -34,9 +34,19 @@ export default function SubdomainFinder() {
     setLoading(true);
     setSearched(true);
     try {
-      const res = await fetch(`https://crt.sh/?q=%25.${encodeURIComponent(target.trim())}&output=json`);
+      const { data, error } = await supabase.functions.invoke('crtsh-proxy', {
+        body: null,
+        method: 'GET',
+      });
+      // Use query param approach via direct fetch for GET with params
+      const fnUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/crtsh-proxy?domain=${encodeURIComponent(target.trim())}`;
+      const res = await fetch(fnUrl, {
+        headers: {
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+      });
       if (!res.ok) throw new Error('Failed to fetch');
-      const data: CrtShResult[] = await res.json();
+      const jsonData: CrtShResult[] = await res.json();
       // Deduplicate by name_value
       const seen = new Set<string>();
       const unique = data.filter(r => {
