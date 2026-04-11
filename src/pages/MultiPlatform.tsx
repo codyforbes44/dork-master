@@ -29,7 +29,7 @@ export default function MultiPlatform() {
     const query = queryTemplate.replace(/\{target\}/g, target);
     const url = getPlatformSearchUrl(platform, queryTemplate, target);
     useRunHistoryStore.getState().addEntry({ query, target, url, source: 'multi-platform' });
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -39,7 +39,7 @@ export default function MultiPlatform() {
           <Globe className="h-6 w-6 text-accent" />
           Multi-Platform Search
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">Launch targeted searches across 8 platforms with one click.</p>
+        <p className="text-sm text-muted-foreground mt-1">Launch targeted searches across {platforms.length} platforms with one click.</p>
       </div>
 
       <Card className="border-accent/20 glow-cyan">
@@ -91,7 +91,7 @@ export default function MultiPlatform() {
                       </div>
                       <ExternalLink className="h-3 w-3 text-muted-foreground opacity-0 group-hover/item:opacity-100 transition-opacity shrink-0 ml-2" />
                     </button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" title="Save to Workspace" onClick={() => {
+                    <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label="Save to workspace" onClick={() => {
                       if (!target.trim()) { toast({ title: 'No target', variant: 'destructive' }); return; }
                       useWorkspaceStore.getState().addFinding({
                         source: 'multi-platform',
