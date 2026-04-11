@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { lovable } from '@/integrations/lovable/index';
 import { useAuth } from '@/hooks/useAuth';
 import { Navigate } from 'react-router-dom';
+import loginBg from '@/assets/login-bg.png';
 
 export default function Login() {
   const { user, loading } = useAuth();
