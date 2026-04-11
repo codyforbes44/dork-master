@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Wrench, Plus, Trash2, Copy, ExternalLink, Download, Upload, Save } from 'lucide-react';
+import { Wrench, Plus, Trash2, Copy, ExternalLink, Download, Upload, Save, Star } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -9,6 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useTargetStore } from '@/hooks/useTarget';
+import { useFavoritesStore } from '@/hooks/useFavorites';
+import { useRunHistoryStore } from '@/hooks/useRunHistory';
 
 interface CustomDork {
   id: string;
@@ -25,6 +27,8 @@ const operators = [
   { op: 'filetype:', desc: 'File extension' },
   { op: 'ext:', desc: 'File extension (alt)' },
   { op: 'cache:', desc: 'Cached version' },
+  { op: 'before:', desc: 'Results before date' },
+  { op: 'after:', desc: 'Results after date' },
   { op: 'related:', desc: 'Related sites' },
   { op: 'link:', desc: 'Pages linking to' },
   { op: '""', desc: 'Exact phrase' },
@@ -33,10 +37,36 @@ const operators = [
   { op: '*', desc: 'Wildcard' },
 ];
 
+type Platform = 'google' | 'bing' | 'github' | 'shodan' | 'censys';
+
+const platformConfig: Record<Platform, { label: string; buildUrl: (q: string) => string }> = {
+  google: {
+    label: 'Google',
+    buildUrl: (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`,
+  },
+  bing: {
+    label: 'Bing',
+    buildUrl: (q) => `https://www.bing.com/search?q=${encodeURIComponent(q)}`,
+  },
+  github: {
+    label: 'GitHub',
+    buildUrl: (q) => `https://github.com/search?q=${encodeURIComponent(q)}&type=code`,
+  },
+  shodan: {
+    label: 'Shodan',
+    buildUrl: (q) => `https://www.shodan.io/search?query=${encodeURIComponent(q)}`,
+  },
+  censys: {
+    label: 'Censys',
+    buildUrl: (q) => `https://search.censys.io/search?resource=hosts&sort=RELEVANCE&per_page=25&virtual_hosts=EXCLUDE&q=${encodeURIComponent(q)}`,
+  },
+};
+
 export default function DorkBuilder() {
   const { target } = useTargetStore();
   const [query, setQuery] = useState('');
   const [dorkName, setDorkName] = useState('');
+  const [platform, setPlatform] = useState<Platform>('google');
   const [savedDorks, setSavedDorks] = useLocalStorage<CustomDork[]>('customDorks', []);
 
   const addOperator = (op: string) => {
@@ -70,7 +100,9 @@ export default function DorkBuilder() {
 
   const runDork = (q: string) => {
     const finalQuery = target ? q.replace(/\{target\}/g, target) : q;
-    window.open(`https://www.google.com/search?q=${encodeURIComponent(finalQuery)}`, '_blank');
+    const url = platformConfig[platform].buildUrl(finalQuery);
+    useRunHistoryStore.getState().addEntry({ query: finalQuery, target: target || '', url, source: 'dork-builder' });
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const exportDorks = () => {
@@ -119,7 +151,7 @@ export default function DorkBuilder() {
       <Card className="border-primary/20">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm">Query Builder</CardTitle>
-          <CardDescription className="text-xs">Click operators to add them, then customize</CardDescription>
+          <CardDescription className="text-xs">Click operators to add them, then customize. Select a platform to run your query.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-1.5">
@@ -128,6 +160,20 @@ export default function DorkBuilder() {
                 {o.op} <span className="text-muted-foreground ml-1 font-sans">{o.desc}</span>
               </Button>
             ))}
+          </div>
+
+          <div className="flex gap-2 items-center">
+            <span className="text-xs text-muted-foreground shrink-0">Platform:</span>
+            <Select value={platform} onValueChange={(v) => setPlatform(v as Platform)}>
+              <SelectTrigger className="w-40 h-8 text-xs bg-secondary/50">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(platformConfig).map(([k, v]) => (
+                  <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <Textarea
@@ -139,14 +185,14 @@ export default function DorkBuilder() {
 
           {previewQuery && (
             <div className="bg-secondary/30 rounded-md p-3 border border-border">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Preview</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Live Preview ({platformConfig[platform].label})</p>
               <code className="text-xs font-mono text-accent break-all">{previewQuery}</code>
             </div>
           )}
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Input
-              className="flex-1 text-sm bg-secondary/50"
+              className="flex-1 min-w-[150px] text-sm bg-secondary/50"
               placeholder="Dork name (optional)"
               value={dorkName}
               onChange={e => setDorkName(e.target.value)}
@@ -155,7 +201,7 @@ export default function DorkBuilder() {
               <Save className="h-4 w-4 mr-2" /> Save
             </Button>
             <Button variant="outline" onClick={() => runDork(query)} disabled={!query.trim()}>
-              <ExternalLink className="h-4 w-4 mr-2" /> Run
+              <ExternalLink className="h-4 w-4 mr-2" /> Run Query
             </Button>
           </div>
         </CardContent>
@@ -177,8 +223,10 @@ export default function DorkBuilder() {
 
         {savedDorks.length === 0 ? (
           <Card>
-            <CardContent className="p-8 text-center">
-              <p className="text-muted-foreground text-sm">No saved dorks yet. Build and save your first one above!</p>
+            <CardContent className="p-12 text-center">
+              <Wrench className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
+              <p className="text-muted-foreground text-sm">No saved dorks yet.</p>
+              <p className="text-xs text-muted-foreground mt-1">Build and save your first custom dork above!</p>
             </CardContent>
           </Card>
         ) : (
@@ -195,13 +243,13 @@ export default function DorkBuilder() {
                       </span>
                     </div>
                     <div className="flex gap-1 shrink-0">
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => copyDork(d.query)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => copyDork(d.query)} aria-label="Copy dork">
                         <Copy className="h-3 w-3" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => runDork(d.query)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => runDork(d.query)} aria-label="Run dork">
                         <ExternalLink className="h-3 w-3" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteDork(d.id)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteDork(d.id)} aria-label="Delete dork">
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>

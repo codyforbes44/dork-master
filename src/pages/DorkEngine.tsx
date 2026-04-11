@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, Crosshair, Copy, ExternalLink, Filter, ChevronDown, ChevronRight, AlertTriangle, Shield, Star, FolderOpen } from 'lucide-react';
 import { useFavoritesStore } from '@/hooks/useFavorites';
 import { useWorkspaceStore } from '@/hooks/useWorkspace';
@@ -6,8 +6,7 @@ import { useRunHistoryStore } from '@/hooks/useRunHistory';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 import { useTargetStore } from '@/hooks/useTarget';
@@ -53,7 +52,7 @@ function DorkItem({ dork, target }: { dork: Dork; target: string }) {
     <div className="group border border-border rounded-md p-3 hover:border-primary/30 hover:bg-secondary/30 transition-all">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="text-sm font-medium text-foreground">{dork.name}</span>
             <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${riskBadgeClass[dork.risk]}`}>
               {dork.risk}
@@ -67,25 +66,27 @@ function DorkItem({ dork, target }: { dork: Dork; target: string }) {
             {query}
           </code>
         </div>
-        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+        {/* Always visible on mobile, hover on desktop */}
+        <div className="flex gap-1 shrink-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
           <Button
             size="icon"
             variant="ghost"
-            className={`h-7 w-7 ${starred ? 'opacity-100 text-yellow-500' : ''}`}
+            className={`h-7 w-7 ${starred ? 'text-yellow-500 md:opacity-100' : ''}`}
             onClick={() => toggleFavorite(dork.id)}
+            aria-label={starred ? 'Remove from favorites' : 'Add to favorites'}
           >
             <Star className={`h-3 w-3 ${starred ? 'fill-current' : ''}`} />
           </Button>
-          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={saveToWorkspace} title="Save to Workspace">
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={saveToWorkspace} aria-label="Save to workspace">
             <FolderOpen className="h-3 w-3" />
           </Button>
-          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyQuery}>
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyQuery} aria-label="Copy query">
             <Copy className="h-3 w-3" />
           </Button>
           {target && (
-            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => {
+            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Run dork in browser" onClick={() => {
               useRunHistoryStore.getState().addEntry({ query, target, url, source: 'dork-engine' });
-              window.open(url, '_blank');
+              window.open(url, '_blank', 'noopener,noreferrer');
             }}>
               <ExternalLink className="h-3 w-3" />
             </Button>
@@ -103,6 +104,19 @@ export default function DorkEngine() {
   const [platformFilter, setPlatformFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Global "/" keyboard shortcut
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, []);
 
   const handleTargetSubmit = () => {
     if (target.trim()) addRecentTarget(target.trim());
@@ -139,6 +153,17 @@ export default function DorkEngine() {
     const allQueries = filtered.map(d => target ? generateDorkQuery(d, target) : d.template).join('\n');
     navigator.clipboard.writeText(allQueries);
     toast({ title: 'Copied!', description: `${filtered.length} dork queries copied` });
+  };
+
+  const copyCritical = () => {
+    const critDorks = filtered.filter(d => d.risk === 'critical');
+    if (critDorks.length === 0) {
+      toast({ title: 'No critical dorks', description: 'No critical-severity dorks match current filters', variant: 'destructive' });
+      return;
+    }
+    const queries = critDorks.map(d => target ? generateDorkQuery(d, target) : d.template).join('\n');
+    navigator.clipboard.writeText(queries);
+    toast({ title: 'Copied!', description: `${critDorks.length} critical dork queries copied` });
   };
 
   const exportJSON = () => {
@@ -235,18 +260,22 @@ export default function DorkEngine() {
         </Select>
 
         <Input
+          ref={searchInputRef}
           className="w-56 h-8 text-xs bg-secondary/50"
-          placeholder="Search dorks..."
+          placeholder="Search dorks... (Press / to focus)"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
         />
 
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap gap-2">
           <Badge variant="outline" className="text-xs bg-secondary/50 text-foreground">
             {filtered.length} dorks
           </Badge>
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={expandAll}>Expand All</Button>
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={collapseAll}>Collapse All</Button>
+          <Button size="sm" variant="outline" className="h-8 text-xs border-risk-critical/30 text-risk-critical hover:bg-risk-critical/10 hover:text-risk-critical" onClick={copyCritical}>
+            <AlertTriangle className="h-3 w-3 mr-1" /> Copy Critical
+          </Button>
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={copyAll}>
             <Copy className="h-3 w-3 mr-1" /> Copy All
           </Button>
@@ -268,8 +297,9 @@ export default function DorkEngine() {
               <button
                 className="w-full p-4 flex items-center justify-between hover:bg-secondary/20 transition-colors rounded-t-lg"
                 onClick={() => toggleCategory(category)}
+                aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${categoryLabels[category as DorkCategory] || category}`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
                   {isExpanded ? <ChevronDown className="h-4 w-4 text-primary" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
                   <span className="font-medium text-sm text-foreground">{categoryLabels[category as DorkCategory] || category}</span>
                   <Badge variant="outline" className="text-[10px]">{categoryDorks.length}</Badge>

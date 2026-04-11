@@ -9,6 +9,7 @@ const sourceIcons: Record<string, typeof Search> = {
   'dork-engine': Search,
   'multi-platform': Globe,
   'subdomain-finder': Radar,
+  'dork-builder': Search,
 };
 
 export default function RunHistory() {
@@ -34,7 +35,8 @@ export default function RunHistory() {
       {entries.length === 0 ? (
         <Card className="border-border">
           <CardContent className="p-12 text-center">
-            <History className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+            <History className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-foreground mb-2">No runs yet</h3>
             <p className="text-sm text-muted-foreground">No dorks run yet this session.</p>
             <p className="text-xs text-muted-foreground mt-1">Open a dork from the Dork Engine or Multi-Platform page to see it here.</p>
           </CardContent>
@@ -48,9 +50,9 @@ export default function RunHistory() {
                 <CardContent className="p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
                         <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span className="text-xs text-muted-foreground capitalize">{e.source.replace('-', ' ')}</span>
+                        <span className="text-xs text-muted-foreground capitalize">{e.source.replace(/-/g, ' ')}</span>
                         <Badge variant="outline" className="text-[10px] font-mono">{e.target}</Badge>
                         <span className="text-[10px] text-muted-foreground ml-auto shrink-0">{new Date(e.timestamp).toLocaleTimeString()}</span>
                       </div>
@@ -58,7 +60,7 @@ export default function RunHistory() {
                         {e.query}
                       </code>
                     </div>
-                    <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" onClick={() => window.open(e.url, '_blank')}>
+                    <Button size="sm" variant="outline" className="h-7 text-xs shrink-0" onClick={() => window.open(e.url, '_blank', 'noopener,noreferrer')} aria-label="Re-run dork">
                       <ExternalLink className="h-3 w-3 mr-1" /> Re-run
                     </Button>
                   </div>

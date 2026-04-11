@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FolderOpen, Trash2, Download, Search, Radar, Globe, X, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
@@ -28,7 +28,7 @@ export default function ResultsWorkspace() {
   const grouped = filtered.reduce<Record<FindingSource, typeof findings>>((acc, f) => {
     (acc[f.source] = acc[f.source] || []).push(f);
     return acc;
-  }, {} as any);
+  }, {} as Record<FindingSource, typeof findings>);
 
   const exportMarkdown = () => {
     const t = target || 'Unknown Target';
@@ -94,7 +94,8 @@ export default function ResultsWorkspace() {
       {findings.length === 0 ? (
         <Card className="border-border">
           <CardContent className="p-12 text-center">
-            <FolderOpen className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+            <FolderOpen className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-foreground mb-2">No findings saved</h3>
             <p className="text-sm text-muted-foreground">No saved findings yet.</p>
             <p className="text-xs text-muted-foreground mt-1">Use the "Save to Workspace" button in Dork Engine, Subdomain Finder, or Multi-Platform.</p>
           </CardContent>
@@ -117,7 +118,7 @@ export default function ResultsWorkspace() {
                       <CardContent className="p-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <span className="text-sm font-medium text-foreground">{f.title}</span>
                               <Badge variant="outline" className="text-[10px] font-mono">{f.target}</Badge>
                             </div>
@@ -129,7 +130,7 @@ export default function ResultsWorkspace() {
                               <span className="text-[10px] text-muted-foreground">{new Date(f.timestamp).toLocaleString()}</span>
                             </div>
                           </div>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0" onClick={() => removeFinding(f.id)}>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0" onClick={() => removeFinding(f.id)} aria-label="Remove finding">
                             <X className="h-3 w-3" />
                           </Button>
                         </div>

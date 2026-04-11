@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Terminal, Search, Globe, Radar, Wrench, BookOpen, Crosshair, ArrowRight, Shield, AlertTriangle, Zap, Target, FolderOpen, History } from 'lucide-react';
+import { Terminal, Search, Globe, Radar, Wrench, BookOpen, Crosshair, Shield, AlertTriangle, Zap, Target, FolderOpen, History, Star } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,11 +21,38 @@ const stats = {
 
 const quickActions = [
   { title: 'Dork Engine', desc: '150+ curated dorks', icon: Search, href: '/dorks', color: 'text-primary' },
-  { title: 'Multi-Platform', desc: '8 OSINT platforms', icon: Globe, href: '/platforms', color: 'text-accent' },
+  { title: 'Multi-Platform', desc: `${platforms.length} OSINT platforms`, icon: Globe, href: '/platforms', color: 'text-accent' },
   { title: 'Subdomain Finder', desc: 'crt.sh enumeration', icon: Radar, href: '/subdomains', color: 'text-warning' },
   { title: 'Dork Builder', desc: 'Custom query builder', icon: Wrench, href: '/builder', color: 'text-primary' },
+  { title: 'Favorites', desc: 'Starred dorks', icon: Star, href: '/favorites', color: 'text-yellow-500' },
+  { title: 'Workspace', desc: 'Saved findings', icon: FolderOpen, href: '/results', color: 'text-primary' },
+  { title: 'Run History', desc: 'Session log', icon: History, href: '/history', color: 'text-accent' },
   { title: 'Cheat Sheet', desc: 'Operator reference', icon: BookOpen, href: '/reference', color: 'text-info' },
 ];
+
+function AnimatedCounter({ value }: { value: number }) {
+  const [displayed, setDisplayed] = useState(0);
+  const prevRef = useRef(0);
+
+  useEffect(() => {
+    const start = prevRef.current;
+    const diff = value - start;
+    if (diff === 0) return;
+    const duration = 400;
+    const startTime = performance.now();
+    const animate = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayed(Math.round(start + diff * eased));
+      if (progress < 1) requestAnimationFrame(animate);
+      else prevRef.current = value;
+    };
+    requestAnimationFrame(animate);
+  }, [value]);
+
+  return <>{displayed}</>;
+}
 
 export default function Dashboard() {
   const { target, setTarget, recentTargets, addRecentTarget } = useTargetStore();
@@ -87,21 +114,21 @@ export default function Dashboard() {
         <Card className="border-border">
           <CardContent className="p-3 text-center">
             <History className="h-4 w-4 text-accent mx-auto mb-1" />
-            <p className="text-xl font-bold text-foreground">{runHistory.length}</p>
+            <p className="text-xl font-bold text-foreground"><AnimatedCounter value={runHistory.length} /></p>
             <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Dorks Run</p>
           </CardContent>
         </Card>
         <Card className="border-border">
           <CardContent className="p-3 text-center">
             <Radar className="h-4 w-4 text-warning mx-auto mb-1" />
-            <p className="text-xl font-bold text-foreground">{findings.filter(f => f.source === 'subdomain-finder').length}</p>
+            <p className="text-xl font-bold text-foreground"><AnimatedCounter value={findings.filter(f => f.source === 'subdomain-finder').length} /></p>
             <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Subdomains</p>
           </CardContent>
         </Card>
         <Card className="border-border">
           <CardContent className="p-3 text-center">
             <FolderOpen className="h-4 w-4 text-primary mx-auto mb-1" />
-            <p className="text-xl font-bold text-foreground">{findings.length}</p>
+            <p className="text-xl font-bold text-foreground"><AnimatedCounter value={findings.length} /></p>
             <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Saved</p>
           </CardContent>
         </Card>
@@ -126,8 +153,8 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {/* Quick Actions — all 8 destinations */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3">
         {quickActions.map(action => (
           <Link key={action.href} to={action.href}>
             <Card className="border-border hover:border-primary/30 hover:bg-secondary/20 transition-all cursor-pointer group h-full">

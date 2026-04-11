@@ -1,4 +1,4 @@
-import { Star, Copy, ExternalLink, Trash2, Search } from 'lucide-react';
+import { Star, Copy, ExternalLink, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -97,7 +97,7 @@ export default function Favorites() {
                 <div key={dork.id} className="group border border-border rounded-md p-3 hover:border-primary/30 hover:bg-secondary/30 transition-all">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
                         <span className="text-sm font-medium text-foreground">{dork.name}</span>
                         <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${riskBadgeClass[dork.risk]}`}>
                           {dork.risk}
@@ -115,20 +115,20 @@ export default function Favorites() {
                       </code>
                     </div>
                     <div className="flex gap-1 shrink-0">
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-yellow-500" onClick={() => {
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-yellow-500" aria-label="Remove from favorites" onClick={() => {
                         toggleFavorite(dork.id);
                         toast({ title: 'Removed', description: 'Dork removed from favorites' });
                       }}>
                         <Star className="h-3 w-3 fill-current" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => {
+                      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Copy query" onClick={() => {
                         navigator.clipboard.writeText(query);
                         toast({ title: 'Copied!', description: 'Dork query copied to clipboard' });
                       }}>
                         <Copy className="h-3 w-3" />
                       </Button>
                       {target && (
-                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => window.open(url, '_blank')}>
+                        <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Run dork" onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>
                           <ExternalLink className="h-3 w-3" />
                         </Button>
                       )}
