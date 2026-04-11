@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ExternalLink, Globe, Search, Monitor, Shield, History, Bug, Database, Crosshair, Copy } from 'lucide-react';
+import { ExternalLink, Globe, Search, Monitor, Shield, History, Bug, Database, Crosshair, Copy, FolderOpen } from 'lucide-react';
+import { useWorkspaceStore } from '@/hooks/useWorkspace';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -76,17 +77,31 @@ export default function MultiPlatform() {
               </CardHeader>
               <CardContent className="pt-0 space-y-2">
                 {platform.queries.map((q, i) => (
-                  <button
-                    key={i}
-                    className="w-full flex items-center justify-between p-2 rounded-md bg-secondary/30 hover:bg-secondary/60 transition-colors text-left group/item"
-                    onClick={() => openSearch(platform, q.template)}
-                  >
-                    <div className="min-w-0">
-                      <span className="text-xs font-medium text-foreground">{q.name}</span>
-                      <p className="text-[10px] text-muted-foreground truncate">{q.description}</p>
-                    </div>
-                    <ExternalLink className="h-3 w-3 text-muted-foreground opacity-0 group-hover/item:opacity-100 transition-opacity shrink-0 ml-2" />
-                  </button>
+                  <div key={i} className="flex items-center gap-1">
+                    <button
+                      className="flex-1 flex items-center justify-between p-2 rounded-md bg-secondary/30 hover:bg-secondary/60 transition-colors text-left group/item"
+                      onClick={() => openSearch(platform, q.template)}
+                    >
+                      <div className="min-w-0">
+                        <span className="text-xs font-medium text-foreground">{q.name}</span>
+                        <p className="text-[10px] text-muted-foreground truncate">{q.description}</p>
+                      </div>
+                      <ExternalLink className="h-3 w-3 text-muted-foreground opacity-0 group-hover/item:opacity-100 transition-opacity shrink-0 ml-2" />
+                    </button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" title="Save to Workspace" onClick={() => {
+                      if (!target.trim()) { toast({ title: 'No target', variant: 'destructive' }); return; }
+                      useWorkspaceStore.getState().addFinding({
+                        source: 'multi-platform',
+                        title: `${platform.name}: ${q.name}`,
+                        detail: q.template.replace('{target}', target),
+                        target: target,
+                        meta: { platform: platform.name },
+                      });
+                      toast({ title: 'Saved!', description: 'Query saved to workspace' });
+                    }}>
+                      <FolderOpen className="h-3 w-3" />
+                    </Button>
+                  </div>
                 ))}
               </CardContent>
             </Card>

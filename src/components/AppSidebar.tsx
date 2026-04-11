@@ -1,6 +1,8 @@
-import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield, Star } from 'lucide-react';
+import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield, Star, FolderOpen, Target } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
+import { useTargetStore } from '@/hooks/useTarget';
+import { Badge } from '@/components/ui/badge';
 import {
   Sidebar,
   SidebarContent,
@@ -22,6 +24,7 @@ const navItems = [
   { title: 'Subdomain Finder', url: '/subdomains', icon: Radar },
   { title: 'Dork Builder', url: '/builder', icon: Wrench },
   { title: 'Favorites', url: '/favorites', icon: Star },
+  { title: 'Workspace', url: '/results', icon: FolderOpen },
   { title: 'Cheat Sheet', url: '/reference', icon: BookOpen },
 ];
 
@@ -29,6 +32,7 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
   const location = useLocation();
+  const { target } = useTargetStore();
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border">
@@ -76,12 +80,28 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-3">
-        {!collapsed && (
+      <SidebarFooter className="p-3 space-y-2">
+        {target && !collapsed && (
+          <div className="rounded-md bg-primary/10 p-3 border border-primary/20">
+            <div className="flex items-center gap-2 mb-1">
+              <Target className="h-3 w-3 text-primary" />
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Active Target</span>
+            </div>
+            <Badge variant="outline" className="font-mono text-xs text-primary border-primary/30 w-full justify-center truncate">
+              {target}
+            </Badge>
+          </div>
+        )}
+        {target && collapsed && (
+          <div className="flex justify-center" title={`Target: ${target}`}>
+            <Target className="h-4 w-4 text-primary animate-pulse-glow" />
+          </div>
+        )}
+        {!target && !collapsed && (
           <div className="rounded-md bg-secondary/50 p-3 border border-border">
             <div className="flex items-center gap-2">
-              <Crosshair className="h-3 w-3 text-primary animate-pulse-glow" />
-              <span className="text-[10px] text-muted-foreground">Ready for recon</span>
+              <Crosshair className="h-3 w-3 text-muted-foreground" />
+              <span className="text-[10px] text-muted-foreground">No target set</span>
             </div>
           </div>
         )}

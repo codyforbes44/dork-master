@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Search, Crosshair, Copy, ExternalLink, Filter, ChevronDown, ChevronRight, AlertTriangle, Shield, Star } from 'lucide-react';
+import { Search, Crosshair, Copy, ExternalLink, Filter, ChevronDown, ChevronRight, AlertTriangle, Shield, Star, FolderOpen } from 'lucide-react';
 import { useFavoritesStore } from '@/hooks/useFavorites';
+import { useWorkspaceStore } from '@/hooks/useWorkspace';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -28,11 +29,23 @@ function DorkItem({ dork, target }: { dork: Dork; target: string }) {
   const query = target ? generateDorkQuery(dork, target) : dork.template;
   const url = target ? getDorkSearchUrl(dork, target) : '';
   const { isFavorite, toggleFavorite } = useFavoritesStore();
+  const { addFinding } = useWorkspaceStore();
   const starred = isFavorite(dork.id);
 
   const copyQuery = () => {
     navigator.clipboard.writeText(query);
     toast({ title: 'Copied!', description: 'Dork query copied to clipboard' });
+  };
+
+  const saveToWorkspace = () => {
+    addFinding({
+      source: 'dork-engine',
+      title: dork.name,
+      detail: query,
+      target: target || 'no-target',
+      meta: { risk: dork.risk, platform: dork.platform, category: dork.category },
+    });
+    toast({ title: 'Saved!', description: 'Dork saved to workspace' });
   };
 
   return (
@@ -61,6 +74,9 @@ function DorkItem({ dork, target }: { dork: Dork; target: string }) {
             onClick={() => toggleFavorite(dork.id)}
           >
             <Star className={`h-3 w-3 ${starred ? 'fill-current' : ''}`} />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={saveToWorkspace} title="Save to Workspace">
+            <FolderOpen className="h-3 w-3" />
           </Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyQuery}>
             <Copy className="h-3 w-3" />

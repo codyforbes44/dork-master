@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Radar, Crosshair, Download, Search, ExternalLink, Loader2 } from 'lucide-react';
+import { Radar, Crosshair, Download, Search, ExternalLink, Loader2, FolderOpen } from 'lucide-react';
+import { useWorkspaceStore } from '@/hooks/useWorkspace';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -141,9 +142,21 @@ export default function SubdomainFinder() {
                         <TableCell className="text-xs text-muted-foreground truncate max-w-[200px]">{r.issuer_name}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{r.not_before}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{r.not_after}</TableCell>
-                        <TableCell>
+                        <TableCell className="flex gap-1">
                           <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => dorkSubdomain(r.name_value)}>
                             <ExternalLink className="h-3 w-3" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="h-6 w-6" title="Save to Workspace" onClick={() => {
+                            useWorkspaceStore.getState().addFinding({
+                              source: 'subdomain-finder',
+                              title: r.name_value,
+                              detail: `Subdomain: ${r.name_value}\nIssuer: ${r.issuer_name}\nValid: ${r.not_before} → ${r.not_after}`,
+                              target: target,
+                              meta: { issuer: r.issuer_name },
+                            });
+                            toast({ title: 'Saved!', description: 'Subdomain saved to workspace' });
+                          }}>
+                            <FolderOpen className="h-3 w-3" />
                           </Button>
                         </TableCell>
                       </TableRow>
