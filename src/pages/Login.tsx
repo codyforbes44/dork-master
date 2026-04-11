@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { lovable } from '@/integrations/lovable/index';
 import { useAuth } from '@/hooks/useAuth';
 import { Navigate } from 'react-router-dom';
+import loginBg from '@/assets/login-bg.png';
 
 export default function Login() {
   const { user, loading } = useAuth();
@@ -39,8 +40,13 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-sm space-y-8 text-center">
+    <div className="min-h-screen flex items-center justify-center p-4 relative">
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: `url(${loginBg})` }}
+      />
+      <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
+      <div className="w-full max-w-sm space-y-8 text-center relative z-10">
         <div className="flex justify-center">
           <div className="h-16 w-16 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
             <Shield className="h-8 w-8 text-primary" />
