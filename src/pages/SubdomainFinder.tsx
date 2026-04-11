@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
 import { useTargetStore } from '@/hooks/useTarget';
+import { supabase } from '@/integrations/supabase/client';
 
 interface CrtShResult {
   issuer_ca_id: number;
@@ -33,7 +34,12 @@ export default function SubdomainFinder() {
     setLoading(true);
     setSearched(true);
     try {
-      const res = await fetch(`https://crt.sh/?q=%25.${encodeURIComponent(target.trim())}&output=json`);
+      const fnUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/crtsh-proxy?domain=${encodeURIComponent(target.trim())}`;
+      const res = await fetch(fnUrl, {
+        headers: {
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+      });
       if (!res.ok) throw new Error('Failed to fetch');
       const data: CrtShResult[] = await res.json();
       // Deduplicate by name_value
