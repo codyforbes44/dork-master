@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink, Globe, Search, Monitor, Shield, History, Bug, Database, Crosshair, Copy, FolderOpen } from 'lucide-react';
 import { useWorkspaceStore } from '@/hooks/useWorkspace';
+import { useRunHistoryStore } from '@/hooks/useRunHistory';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -25,7 +26,9 @@ export default function MultiPlatform() {
       toast({ title: 'No target set', description: 'Enter a target domain first', variant: 'destructive' });
       return;
     }
+    const query = queryTemplate.replace(/\{target\}/g, target);
     const url = getPlatformSearchUrl(platform, queryTemplate, target);
+    useRunHistoryStore.getState().addEntry({ query, target, url, source: 'multi-platform' });
     window.open(url, '_blank');
   };
 
