@@ -73,7 +73,7 @@ export default function Login() {
             </svg>
             Sign in with Google
           </Button>
-          <p className="text-sm text-muted-foreground font-medium">Discontinued</p>
+          <p className="text-sm text-muted-foreground font-medium">Access Restricted</p>
         </div>
         <p className="text-xs text-muted-foreground/60">
           For authorized security research only
