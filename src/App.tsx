@@ -24,6 +24,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <DisclaimerModal />
         <Layout>
           <Routes>
             <Route path="/" element={<Index />} />
