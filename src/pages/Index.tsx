@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Terminal, Search, Globe, Radar, Wrench, BookOpen, Crosshair, ArrowRight, Trash2, Shield, AlertTriangle, Zap, Target } from 'lucide-react';
+import { Terminal, Search, Globe, Radar, Wrench, BookOpen, Crosshair, ArrowRight, Shield, AlertTriangle, Zap, Target, FolderOpen, History } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useTargetStore } from '@/hooks/useTarget';
+import { useRunHistoryStore } from '@/hooks/useRunHistory';
+import { useWorkspaceStore } from '@/hooks/useWorkspace';
 import { dorks, categoryLabels } from '@/data/dorks';
 import { platforms } from '@/data/platforms';
 
@@ -27,6 +29,8 @@ const quickActions = [
 
 export default function Dashboard() {
   const { target, setTarget, recentTargets, addRecentTarget } = useTargetStore();
+  const runHistory = useRunHistoryStore(s => s.entries);
+  const findings = useWorkspaceStore(s => s.findings);
 
   const handleSubmit = () => {
     if (target.trim()) addRecentTarget(target.trim());
@@ -35,25 +39,25 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       {/* Hero */}
-      <div className="text-center py-8">
+      <div className="text-center py-6 sm:py-8">
         <div className="inline-flex items-center gap-3 mb-4">
           <div className="h-12 w-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center glow-green">
             <Shield className="h-6 w-6 text-primary" />
           </div>
           <div className="text-left">
-            <h1 className="text-3xl font-bold text-gradient">DorkMaster</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gradient">DorkMaster</h1>
             <p className="text-xs text-muted-foreground font-mono">RECONNAISSANCE SUITE v1.0</p>
           </div>
         </div>
-        <p className="text-muted-foreground text-sm max-w-lg mx-auto">
+        <p className="text-muted-foreground text-sm max-w-lg mx-auto px-4">
           Professional-grade OSINT and Google dorking toolkit for bug bounty hunters, pentesters, and security researchers.
         </p>
       </div>
 
       {/* Target Input */}
       <Card className="border-primary/20 glow-green max-w-2xl mx-auto">
-        <CardContent className="p-5">
-          <div className="flex gap-3">
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Target className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary" />
               <Input
@@ -64,7 +68,7 @@ export default function Dashboard() {
                 onKeyDown={e => e.key === 'Enter' && handleSubmit()}
               />
             </div>
-            <Button onClick={handleSubmit} size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90">
+            <Button onClick={handleSubmit} size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 w-full sm:w-auto">
               <Crosshair className="h-4 w-4 mr-2" /> Lock Target
             </Button>
           </div>
@@ -78,8 +82,33 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 max-w-3xl mx-auto">
+      {/* Live Session Stats */}
+      <div className="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+        <Card className="border-border">
+          <CardContent className="p-3 text-center">
+            <History className="h-4 w-4 text-accent mx-auto mb-1" />
+            <p className="text-xl font-bold text-foreground">{runHistory.length}</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Dorks Run</p>
+          </CardContent>
+        </Card>
+        <Card className="border-border">
+          <CardContent className="p-3 text-center">
+            <Radar className="h-4 w-4 text-warning mx-auto mb-1" />
+            <p className="text-xl font-bold text-foreground">{findings.filter(f => f.source === 'subdomain-finder').length}</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Subdomains</p>
+          </CardContent>
+        </Card>
+        <Card className="border-border">
+          <CardContent className="p-3 text-center">
+            <FolderOpen className="h-4 w-4 text-primary mx-auto mb-1" />
+            <p className="text-xl font-bold text-foreground">{findings.length}</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Saved</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Catalog Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 max-w-3xl mx-auto">
         {[
           { label: 'Total Dorks', value: stats.totalDorks, icon: Search },
           { label: 'Categories', value: stats.categories, icon: Terminal },
@@ -98,7 +127,7 @@ export default function Dashboard() {
       </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {quickActions.map(action => (
           <Link key={action.href} to={action.href}>
             <Card className="border-border hover:border-primary/30 hover:bg-secondary/20 transition-all cursor-pointer group h-full">
