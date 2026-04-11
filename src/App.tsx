@@ -10,6 +10,7 @@ import MultiPlatform from "./pages/MultiPlatform";
 import SubdomainFinder from "./pages/SubdomainFinder";
 import DorkBuilder from "./pages/DorkBuilder";
 import CheatSheet from "./pages/CheatSheet";
+import Favorites from "./pages/Favorites";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -27,6 +28,7 @@ const App = () => (
             <Route path="/platforms" element={<MultiPlatform />} />
             <Route path="/subdomains" element={<SubdomainFinder />} />
             <Route path="/builder" element={<DorkBuilder />} />
+            <Route path="/favorites" element={<Favorites />} />
             <Route path="/reference" element={<CheatSheet />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
