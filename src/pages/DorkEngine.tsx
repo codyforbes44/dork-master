@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Search, Crosshair, Copy, ExternalLink, Filter, ChevronDown, ChevronRight, AlertTriangle, Shield, Star, FolderOpen } from 'lucide-react';
 import { useFavoritesStore } from '@/hooks/useFavorites';
 import { useWorkspaceStore } from '@/hooks/useWorkspace';
+import { useRunHistoryStore } from '@/hooks/useRunHistory';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -82,7 +83,10 @@ function DorkItem({ dork, target }: { dork: Dork; target: string }) {
             <Copy className="h-3 w-3" />
           </Button>
           {target && (
-            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => window.open(url, '_blank')}>
+            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => {
+              useRunHistoryStore.getState().addEntry({ query, target, url, source: 'dork-engine' });
+              window.open(url, '_blank');
+            }}>
               <ExternalLink className="h-3 w-3" />
             </Button>
           )}
