@@ -12,6 +12,7 @@ import DorkBuilder from "./pages/DorkBuilder";
 import CheatSheet from "./pages/CheatSheet";
 import Favorites from "./pages/Favorites";
 import ResultsWorkspace from "./pages/ResultsWorkspace";
+import RunHistory from "./pages/RunHistory";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
             <Route path="/builder" element={<DorkBuilder />} />
             <Route path="/favorites" element={<Favorites />} />
             <Route path="/results" element={<ResultsWorkspace />} />
+            <Route path="/history" element={<RunHistory />} />
             <Route path="/reference" element={<CheatSheet />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
