@@ -1,4 +1,4 @@
-import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield, Star, FolderOpen, Target } from 'lucide-react';
+import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield, Star, FolderOpen, Target, History } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useTargetStore } from '@/hooks/useTarget';
@@ -25,6 +25,7 @@ const navItems = [
   { title: 'Dork Builder', url: '/builder', icon: Wrench },
   { title: 'Favorites', url: '/favorites', icon: Star },
   { title: 'Workspace', url: '/results', icon: FolderOpen },
+  { title: 'Run History', url: '/history', icon: History },
   { title: 'Cheat Sheet', url: '/reference', icon: BookOpen },
 ];
 
