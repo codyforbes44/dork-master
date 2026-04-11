@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import { Radar, Crosshair, Download, Search, ExternalLink, Loader2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { toast } from '@/hooks/use-toast';
+import { useTargetStore } from '@/hooks/useTarget';
+
+interface CrtShResult {
+  issuer_ca_id: number;
+  issuer_name: string;
+  common_name: string;
+  name_value: string;
+  not_before: string;
+  not_after: string;
+  serial_number: string;
+}
+
+export default function SubdomainFinder() {
+  const { target, setTarget, addRecentTarget } = useTargetStore();
+  const [results, setResults] = useState<CrtShResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+
+  const findSubdomains = async () => {
+    if (!target.trim()) {
+      toast({ title: 'No target set', description: 'Enter a domain first', variant: 'destructive' });
+      return;
+    }
+    addRecentTarget(target.trim());
+    setLoading(true);
+    setSearched(true);
+    try {
+      const res = await fetch(`https://crt.sh/?q=%25.${encodeURIComponent(target.trim())}&output=json`);
+      if (!res.ok) throw new Error('Failed to fetch');
+      const data: CrtShResult[] = await res.json();
+      // Deduplicate by name_value
+      const seen = new Set<string>();
+      const unique = data.filter(r => {
+        const key = r.name_value.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      setResults(unique.sort((a, b) => a.name_value.localeCompare(b.name_value)));
+      toast({ title: 'Scan complete', description: `Found ${unique.length} unique subdomains` });
+    } catch {
+      toast({ title: 'Error', description: 'Failed to query crt.sh. Try again.', variant: 'destructive' });
+      setResults([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const exportCSV = () => {
+    const header = 'Subdomain,Issuer,Not Before,Not After\n';
+    const rows = results.map(r => `"${r.name_value}","${r.issuer_name}","${r.not_before}","${r.not_after}"`).join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `subdomains_${target}_${Date.now()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const dorkSubdomain = (subdomain: string) => {
+    const q = encodeURIComponent(`site:${subdomain}`);
+    window.open(`https://www.google.com/search?q=${q}`, '_blank');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <Radar className="h-6 w-6 text-warning" />
+          Subdomain Finder
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">Discover subdomains via Certificate Transparency logs (crt.sh).</p>
+      </div>
+
+      <Card className="border-warning/20">
+        <CardContent className="p-4">
+          <div className="flex gap-3">
+            <div className="relative flex-1">
+              <Crosshair className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-warning" />
+              <Input
+                className="pl-10 bg-secondary/50 border-border font-mono text-sm"
+                placeholder="Enter target domain (e.g., example.com)"
+                value={target}
+                onChange={e => setTarget(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && findSubdomains()}
+              />
+            </div>
+            <Button onClick={findSubdomains} disabled={loading} className="bg-warning text-warning-foreground hover:bg-warning/90">
+              {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Radar className="h-4 w-4 mr-2" />}
+              {loading ? 'Scanning...' : 'Find Subdomains'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {searched && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <Badge variant="outline" className="text-xs">
+              {results.length} subdomains found
+            </Badge>
+            {results.length > 0 && (
+              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={exportCSV}>
+                <Download className="h-3 w-3 mr-1" /> Export CSV
+              </Button>
+            )}
+          </div>
+
+          {results.length > 0 && (
+            <Card>
+              <div className="max-h-[600px] overflow-auto scrollbar-thin">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-xs">Subdomain</TableHead>
+                      <TableHead className="text-xs">Issuer</TableHead>
+                      <TableHead className="text-xs">Valid From</TableHead>
+                      <TableHead className="text-xs">Valid To</TableHead>
+                      <TableHead className="text-xs w-20">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {results.map((r, i) => (
+                      <TableRow key={i} className="hover:bg-secondary/30">
+                        <TableCell className="font-mono text-xs text-accent">{r.name_value}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground truncate max-w-[200px]">{r.issuer_name}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{r.not_before}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{r.not_after}</TableCell>
+                        <TableCell>
+                          <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => dorkSubdomain(r.name_value)}>
+                            <ExternalLink className="h-3 w-3" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </Card>
+          )}
+
+          {results.length === 0 && !loading && (
+            <Card className="border-border">
+              <CardContent className="p-8 text-center">
+                <p className="text-muted-foreground text-sm">No subdomains found for this domain.</p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

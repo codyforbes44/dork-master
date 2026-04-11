@@ -3,8 +3,14 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
+import { Layout } from "@/components/Layout";
+import Index from "./pages/Index";
+import DorkEngine from "./pages/DorkEngine";
+import MultiPlatform from "./pages/MultiPlatform";
+import SubdomainFinder from "./pages/SubdomainFinder";
+import DorkBuilder from "./pages/DorkBuilder";
+import CheatSheet from "./pages/CheatSheet";
+import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
@@ -14,11 +20,17 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/dorks" element={<DorkEngine />} />
+            <Route path="/platforms" element={<MultiPlatform />} />
+            <Route path="/subdomains" element={<SubdomainFinder />} />
+            <Route path="/builder" element={<DorkBuilder />} />
+            <Route path="/reference" element={<CheatSheet />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Layout>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
