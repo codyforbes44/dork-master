@@ -1,8 +1,9 @@
-import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield, Star, FolderOpen, Target, History, AlertTriangle, LogOut } from 'lucide-react';
+import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield, Star, FolderOpen, Target, History, AlertTriangle, LogOut, ShieldCheck } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useTargetStore } from '@/hooks/useTarget';
 import { useAuth } from '@/hooks/useAuth';
+import { useAdmin } from '@/hooks/useAdmin';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,7 @@ export function AppSidebar() {
   const location = useLocation();
   const { target } = useTargetStore();
   const { user, signOut } = useAuth();
+  const { isAdmin } = useAdmin();
 
   const avatarUrl = user?.user_metadata?.avatar_url;
   const displayName = user?.user_metadata?.full_name || user?.email || '';
@@ -91,7 +93,7 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.map((item) => {
+              {[...navItems, ...(isAdmin ? [{ title: 'Admin', url: '/admin', icon: ShieldCheck }] : [])].map((item) => {
                 const isActive = location.pathname === item.url;
                 return (
                   <SidebarMenuItem key={item.title}>

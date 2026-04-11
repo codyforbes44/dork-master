@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { AdminRoute } from "@/components/AdminRoute";
 import { Layout } from "@/components/Layout";
 import { DisclaimerModal } from "@/components/DisclaimerModal";
 import Login from "./pages/Login";
@@ -17,6 +18,7 @@ import CheatSheet from "./pages/CheatSheet";
 import Favorites from "./pages/Favorites";
 import ResultsWorkspace from "./pages/ResultsWorkspace";
 import RunHistory from "./pages/RunHistory";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -46,6 +48,7 @@ const App = () => (
                       <Route path="/results" element={<ResultsWorkspace />} />
                       <Route path="/history" element={<RunHistory />} />
                       <Route path="/reference" element={<CheatSheet />} />
+                      <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                   </Layout>
