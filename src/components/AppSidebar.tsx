@@ -1,4 +1,4 @@
-import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield } from 'lucide-react';
+import { Search, Crosshair, Globe, Radar, Wrench, BookOpen, Terminal, Shield, Star } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import {
@@ -21,6 +21,7 @@ const navItems = [
   { title: 'Multi-Platform', url: '/platforms', icon: Globe },
   { title: 'Subdomain Finder', url: '/subdomains', icon: Radar },
   { title: 'Dork Builder', url: '/builder', icon: Wrench },
+  { title: 'Favorites', url: '/favorites', icon: Star },
   { title: 'Cheat Sheet', url: '/reference', icon: BookOpen },
 ];
 

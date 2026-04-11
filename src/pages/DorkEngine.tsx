@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Search, Crosshair, Copy, ExternalLink, Filter, ChevronDown, ChevronRight, AlertTriangle, Shield } from 'lucide-react';
+import { Search, Crosshair, Copy, ExternalLink, Filter, ChevronDown, ChevronRight, AlertTriangle, Shield, Star } from 'lucide-react';
+import { useFavoritesStore } from '@/hooks/useFavorites';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +27,8 @@ const platformBadgeClass: Record<string, string> = {
 function DorkItem({ dork, target }: { dork: Dork; target: string }) {
   const query = target ? generateDorkQuery(dork, target) : dork.template;
   const url = target ? getDorkSearchUrl(dork, target) : '';
+  const { isFavorite, toggleFavorite } = useFavoritesStore();
+  const starred = isFavorite(dork.id);
 
   const copyQuery = () => {
     navigator.clipboard.writeText(query);
@@ -51,6 +54,14 @@ function DorkItem({ dork, target }: { dork: Dork; target: string }) {
           </code>
         </div>
         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+          <Button
+            size="icon"
+            variant="ghost"
+            className={`h-7 w-7 ${starred ? 'opacity-100 text-yellow-500' : ''}`}
+            onClick={() => toggleFavorite(dork.id)}
+          >
+            <Star className={`h-3 w-3 ${starred ? 'fill-current' : ''}`} />
+          </Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyQuery}>
             <Copy className="h-3 w-3" />
           </Button>
