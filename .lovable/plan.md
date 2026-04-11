@@ -1,50 +1,29 @@
 
 
-# Firecrawl Integration for In-App Dork Results
+# Final Polish & Publish
 
 ## Overview
-Add Firecrawl-powered scraping so users can execute Google dork queries and view results directly in the app, alongside the existing "open in new tab" flow.
-
-## Prerequisites
-- Link the existing Firecrawl connector to this project (connection already exists in workspace)
+Update site metadata across index.html, ensure favicon is set, and publish the updated frontend.
 
 ## Changes
 
-### 1. Link Firecrawl Connector
-Use the `standard_connectors--connect` tool with `connector_id: firecrawl` to make `FIRECRAWL_API_KEY` available as an edge function secret.
+### 1. Update `index.html` metadata
+- Title → `DorkMaster — Professional OSINT Recon Suite`
+- Description → `150+ curated Google dorks, multi-platform OSINT, subdomain enumeration, and recon workspace for bug bounty hunters and security researchers.`
+- Update all og:title, twitter:title, og:description, twitter:description to match
+- Remove TODO comments
+- Keep existing favicon.ico reference (already present in `public/favicon.ico`)
 
-### 2. Create Edge Function: `firecrawl-search`
-- `supabase/functions/firecrawl-search/index.ts`
-- Accepts `{ query }` from the client, calls Firecrawl's `/v1/search` endpoint
-- Returns search results (title, URL, description, optional markdown content)
-- Includes CORS headers
+### 2. Verification (already completed)
+- Edge function `crtsh-proxy`: confirmed working (HTTP 200, returns valid JSON)
+- Console logs: no errors found
+- All routes registered in App.tsx: `/`, `/dorks`, `/platforms`, `/subdomains`, `/builder`, `/favorites`, `/results`, `/history`, `/reference`
+- Project already published as public
 
-### 3. Create API Client: `src/lib/api/firecrawl.ts`
-- Wrapper around `supabase.functions.invoke('firecrawl-search', ...)`
-- Types for search results
-
-### 4. Update Dork Engine UI (`DorkEngine.tsx`)
-- Add a "Scan" button (magnifying glass icon) next to each Google dork's copy/external-link buttons
-- Clicking "Scan" calls Firecrawl search with the generated dork query
-- Results appear in an expandable panel below the dork item showing:
-  - Result title + URL (clickable)
-  - Description snippet
-  - Optional "View Content" toggle to show scraped markdown
-- Loading spinner during search
-- Error state if Firecrawl isn't connected (with helpful message)
-
-### 5. Add Results Workspace Page (`src/pages/ResultsWorkspace.tsx`)
-- New route `/results` with sidebar link
-- Stores scraped results in localStorage
-- Table view of all past scrape results grouped by target
-- Click to expand and view full markdown content
-- Clear/export functionality
-
-### 6. Install `react-markdown` + `remark-gfm`
-For rendering scraped markdown content.
+### 3. Publish
+Trigger a publish update so the metadata changes go live.
 
 ## Technical Details
-- Firecrawl connector does NOT use the gateway (`uses connector gateway: false`), so the API key is used directly in the edge function via `Deno.env.get('FIRECRAWL_API_KEY')`
-- Only the search endpoint is needed initially; scrape can be added later for deep-diving individual URLs
-- Results cached in localStorage to avoid redundant API calls
+- Only `index.html` needs editing — single file change
+- The existing `public/favicon.ico` is already served by default browser behavior, no additional `<link>` tag strictly needed but we'll add one for explicitness
 
