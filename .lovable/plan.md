@@ -1,41 +1,31 @@
 
 
-# Capture & Store All Audit PDFs for Admin Review
+# Log All Audit URL Submissions
 
-## Overview
-After a user generates a PDF report, upload a copy to a storage bucket. Admins can view/download all stored reports from the Admin Dashboard.
+## Change
+Insert a record into `audit_leads` every time a user submits a URL for scanning — not just when they download the PDF. Since the email column is required and we removed the email gate, we need to make `email` nullable.
 
-## Changes
-
-### 1. Create Storage Bucket (Migration)
-- Create an `audit-reports` bucket (not public — admin-only access)
-- RLS: allow anonymous/authenticated inserts, admin-only select
+## Database Migration
+Make the `email` column nullable so we can log URL-only submissions:
 
 ```sql
-INSERT INTO storage.buckets (id, name, public) VALUES ('audit-reports', 'audit-reports', false);
-
-CREATE POLICY "Anyone can upload audit reports"
-ON storage.objects FOR INSERT TO anon, authenticated
-WITH CHECK (bucket_id = 'audit-reports');
-
-CREATE POLICY "Admins can view audit reports"
-ON storage.objects FOR SELECT TO authenticated
-USING (bucket_id = 'audit-reports' AND public.has_role(auth.uid(), 'admin'));
+ALTER TABLE public.audit_leads ALTER COLUMN email DROP NOT NULL;
 ```
 
-### 2. Modify `generatePDF` in `src/pages/PublicAudit.tsx`
-- After `doc.save(...)`, also call `doc.output('blob')` to get the PDF as a Blob
-- Upload the blob to `audit-reports/{domain}/{timestamp}.pdf` via `supabase.storage.from('audit-reports').upload(...)`
-- Upload is fire-and-forget — no blocking the user experience
+## Code Change — `src/pages/PublicAudit.tsx`
+In `handleSubmit`, after a successful scan result is received, fire-and-forget an insert into `audit_leads` with the URL, domain, and grade (email left null):
 
-### 3. Add "Audit Reports" Tab to Admin Dashboard (`src/pages/AdminDashboard.tsx`)
-- New tab alongside existing User Management / Recent Signups / System Info
-- Lists files from the `audit-reports` bucket using `supabase.storage.from('audit-reports').list()`
-- Each row shows: filename (domain), date, size, and a download button
-- Download uses `supabase.storage.from('audit-reports').createSignedUrl(path, 3600)`
+```typescript
+// After setResult(data)
+supabase.from('audit_leads').insert({
+  email: null,
+  url: url.trim(),
+  domain: data.domain,
+  grade: data.grade,
+});
+```
 
 ## Files Modified
-- New migration — storage bucket + RLS policies
-- `src/pages/PublicAudit.tsx` — upload PDF blob after generation
-- `src/pages/AdminDashboard.tsx` — add reports tab with list/download
+- New migration — make `email` nullable
+- `src/pages/PublicAudit.tsx` — add insert after successful scan
 
