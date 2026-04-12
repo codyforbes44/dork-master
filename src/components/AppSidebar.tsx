@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/sidebar';
 
 const navItems = [
-  { title: 'Dashboard', url: '/', icon: Terminal },
+  { title: 'Dashboard', url: '/dashboard', icon: Terminal },
   { title: 'Dork Engine', url: '/dorks', icon: Search },
   { title: 'Multi-Platform', url: '/platforms', icon: Globe },
   { title: 'Subdomain Finder', url: '/subdomains', icon: Radar },

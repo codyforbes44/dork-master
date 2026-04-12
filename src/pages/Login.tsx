@@ -19,7 +19,7 @@ export default function Login() {
     );
   }
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
 
   const handleGoogleSignIn = async () => {
     setSigningIn(true);
@@ -91,7 +91,7 @@ export default function Login() {
             {signingIn ? 'Signing in…' : '3ʙɪ Access'}
           </Button>
         </div>
-        <Link to="/audit" className="text-xs text-primary/70 hover:text-primary underline underline-offset-4 transition-colors">
+        <Link to="/" className="text-xs text-primary/70 hover:text-primary underline underline-offset-4 transition-colors">
           Free Security Audit →
         </Link>
         <p className="text-xs text-muted-foreground/60">
