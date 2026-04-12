@@ -33,12 +33,12 @@ async function mergeHeaders(url: string): Promise<{ merged: Headers; ok: boolean
 
   try {
     // Fetch 1: redirect: manual — captures initial HTTPS response (HSTS lives here)
-    const res1 = await fetch(url, { method: 'GET', redirect: 'manual', headers: { 'User-Agent': ua } });
-    res1.headers.forEach((v, k) => { if (!merged.has(k)) merged.set(k, v); });
+    const directRes = await fetch(url, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': ua } });
+    directRes.headers.forEach((v, k) => { if (!merged.has(k)) merged.set(k, v); });
 
     // Fetch 2: redirect: follow — captures final destination headers
-    const res2 = await fetch(url, { method: 'GET', redirect: 'follow', headers: { 'User-Agent': ua } });
-    res2.headers.forEach((v, k) => { if (!merged.has(k)) merged.set(k, v); });
+    const followRes = await fetch(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': ua } });
+    followRes.headers.forEach((v, k) => { if (!merged.has(k)) merged.set(k, v); });
 
     return { merged, ok: true };
   } catch (e) {
