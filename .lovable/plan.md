@@ -1,31 +1,39 @@
 
 
-# Log All Audit URL Submissions
+# Audit Accuracy Fix and Mobile-First Refactor
 
-## Change
-Insert a record into `audit_leads` every time a user submits a URL for scanning — not just when they download the PDF. Since the email column is required and we removed the email gate, we need to make `email` nullable.
+## Problem 1: Inaccurate Subdomain Results
+The `checkSubdomains` function in `security-audit/index.ts` includes email addresses from certificate transparency logs (e.g., `admin@google.com`) as subdomains. The filter only checks `clean.endsWith(domain)` but does not exclude entries containing `@`.
 
-## Database Migration
-Make the `email` column nullable so we can log URL-only submissions:
+**Fix**: Add a check to skip entries containing `@` in the subdomain parsing loop.
 
-```sql
-ALTER TABLE public.audit_leads ALTER COLUMN email DROP NOT NULL;
-```
+## Problem 2: Exposed Paths False Positives
+The `checkExposedPaths` function uses `HEAD` requests with `redirect: 'follow'`. Many servers redirect unknown paths to a homepage or login page, returning HTTP 200 — causing false positives (e.g., reporting `.git/config` as "exposed" when it actually redirected to `/`). 
 
-## Code Change — `src/pages/PublicAudit.tsx`
-In `handleSubmit`, after a successful scan result is received, fire-and-forget an insert into `audit_leads` with the URL, domain, and grade (email left null):
+**Fix**: After the fetch, compare the final URL against the requested URL. If the response redirected away from the original path, skip the finding. Also check `content-length` and `content-type` for sanity (e.g., a `.sql` file returning HTML is likely a redirect/error page).
 
-```typescript
-// After setResult(data)
-supabase.from('audit_leads').insert({
-  email: null,
-  url: url.trim(),
-  domain: data.domain,
-  grade: data.grade,
-});
-```
+## Problem 3: Grade Scoring Can Go Negative
+The grade calculation subtracts points without a floor, so a site with many findings could theoretically go well below 0. Not a major issue but worth clamping.
+
+**Fix**: Clamp score to `Math.max(0, score)` before grading.
+
+## Problem 4: Mobile-First UX Refactors
+
+### PublicAudit.tsx
+- Already reasonably responsive. Minor tweaks: ensure the severity summary grid works on very small screens (2 cols on `<375px`), and add horizontal scroll wrapper to findings for long text.
+
+### AuditLeadsTab.tsx (Admin)
+- Filter bar: stack filters vertically on mobile instead of wrapping awkwardly. Use full-width inputs on small screens.
+- Table: wrap in a horizontal scroll container for mobile. Reduce column widths, truncate long URLs more aggressively on small screens.
+- Date pickers: use smaller width on mobile.
+
+### AdminDashboard.tsx
+- Tab list: make horizontally scrollable on mobile so tabs don't wrap oddly.
+- Tables in User Management and Reports tabs: wrap in horizontal scroll containers.
 
 ## Files Modified
-- New migration — make `email` nullable
-- `src/pages/PublicAudit.tsx` — add insert after successful scan
+1. `supabase/functions/security-audit/index.ts` — fix subdomain email filtering, exposed paths false positives, grade floor
+2. `src/pages/PublicAudit.tsx` — minor mobile layout tweaks
+3. `src/components/admin/AuditLeadsTab.tsx` — mobile-first filter layout, scrollable table
+4. `src/pages/AdminDashboard.tsx` — scrollable tabs and tables on mobile
 
