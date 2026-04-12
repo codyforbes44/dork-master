@@ -34,11 +34,17 @@ async function mergeHeaders(url: string): Promise<{ merged: Headers; ok: boolean
   try {
     // Fetch 1: redirect: manual — captures initial HTTPS response (HSTS lives here)
     const directRes = await fetch(url, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': ua } });
-    directRes.headers.forEach((v, k) => { if (!merged.has(k)) merged.set(k, v); });
+    console.log(`[mergeHeaders] directRes status=${directRes.status} type=${directRes.type}`);
+    const directHeaders: string[] = [];
+    directRes.headers.forEach((v, k) => { directHeaders.push(`${k}: ${v.substring(0,80)}`); if (!merged.has(k)) merged.set(k, v); });
+    console.log(`[mergeHeaders] directRes headers: ${directHeaders.join(' | ')}`);
 
     // Fetch 2: redirect: follow — captures final destination headers
     const followRes = await fetch(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': ua } });
-    followRes.headers.forEach((v, k) => { if (!merged.has(k)) merged.set(k, v); });
+    console.log(`[mergeHeaders] followRes status=${followRes.status} url=${followRes.url}`);
+    const followHeaders: string[] = [];
+    followRes.headers.forEach((v, k) => { followHeaders.push(`${k}: ${v.substring(0,80)}`); if (!merged.has(k)) merged.set(k, v); });
+    console.log(`[mergeHeaders] followRes headers: ${followHeaders.join(' | ')}`);
 
     return { merged, ok: true };
   } catch (e) {
