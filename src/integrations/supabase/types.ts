@@ -18,7 +18,7 @@ export type Database = {
         Row: {
           created_at: string
           domain: string | null
-          email: string
+          email: string | null
           grade: string | null
           id: string
           url: string
@@ -26,7 +26,7 @@ export type Database = {
         Insert: {
           created_at?: string
           domain?: string | null
-          email: string
+          email?: string | null
           grade?: string | null
           id?: string
           url: string
@@ -34,7 +34,7 @@ export type Database = {
         Update: {
           created_at?: string
           domain?: string | null
-          email?: string
+          email?: string | null
           grade?: string | null
           id?: string
           url?: string
