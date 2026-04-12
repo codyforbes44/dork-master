@@ -32,8 +32,8 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
+            <Route path="/" element={<PublicAudit />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/audit" element={<PublicAudit />} />
             <Route
               path="*"
               element={
@@ -41,7 +41,7 @@ const App = () => (
                   <DisclaimerModal />
                   <Layout>
                     <Routes>
-                      <Route path="/" element={<Index />} />
+                      <Route path="/dashboard" element={<Index />} />
                       <Route path="/dorks" element={<DorkEngine />} />
                       <Route path="/platforms" element={<MultiPlatform />} />
                       <Route path="/subdomains" element={<SubdomainFinder />} />
