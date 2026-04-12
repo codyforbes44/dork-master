@@ -10,7 +10,7 @@ export default function NotFound() {
           <div className="h-12 w-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
             <Shield className="h-6 w-6 text-primary" />
           </div>
-          <span className="text-xl font-bold text-gradient">DorkMaster</span>
+          <span className="text-xl font-bold text-gradient">Dorks.me</span>
         </div>
         <div>
           <h1 className="text-6xl font-bold text-foreground mb-2">404</h1>

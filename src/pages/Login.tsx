@@ -53,7 +53,7 @@ export default function Login() {
           </div>
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">DorkMaster</h1>
+          <h1 className="text-2xl font-bold text-foreground">Dorks.me</h1>
           <p className="text-sm text-muted-foreground mt-1">Professional OSINT Recon Suite</p>
         </div>
         {error && (

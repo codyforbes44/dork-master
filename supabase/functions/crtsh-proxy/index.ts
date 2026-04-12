@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   try {
     const crtUrl = `https://crt.sh/?q=%25.${encodeURIComponent(domain)}&output=json`
     const res = await fetch(crtUrl, {
-      headers: { 'User-Agent': 'DorkMaster/1.0' },
+      headers: { 'User-Agent': 'Dorks.me/1.0' },
     })
 
     if (!res.ok) {

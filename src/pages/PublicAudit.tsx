@@ -51,7 +51,7 @@ function generatePDF(result: AuditResult) {
 
       doc.setTextColor(34, 197, 94);
       doc.setFontSize(36);
-      doc.text('DorkMaster', pageW / 2, 80, { align: 'center' });
+      doc.text('Dorks.me', pageW / 2, 80, { align: 'center' });
 
       doc.setTextColor(148, 163, 184);
       doc.setFontSize(14);
@@ -188,7 +188,7 @@ export default function PublicAudit() {
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-            <span className="font-bold text-base sm:text-lg">DorkMaster</span>
+            <span className="font-bold text-base sm:text-lg">Dorks.me</span>
           </div>
           <Link to="/login">
             <Button variant="ghost" size="sm" className="gap-1 text-xs sm:text-sm">
@@ -314,7 +314,7 @@ export default function PublicAudit() {
 
       {/* Footer */}
       <footer className="border-t border-border/40 py-4 sm:py-6 px-4 text-center text-[10px] sm:text-xs text-muted-foreground mt-auto">
-        DorkMaster — For authorized security research only. All scans are passive and non-intrusive.
+        Dorks.me — For authorized security research only. All scans are passive and non-intrusive.
       </footer>
     </div>
   );

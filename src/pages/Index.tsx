@@ -72,7 +72,7 @@ export default function Dashboard() {
             <Shield className="h-6 w-6 text-primary" />
           </div>
           <div className="text-left">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gradient">DorkMaster</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gradient">Dorks.me</h1>
             <p className="text-xs text-muted-foreground font-mono">RECONNAISSANCE SUITE v1.0</p>
           </div>
         </div>
