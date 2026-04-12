@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, Shield, Activity, Trash2, UserPlus, UserMinus, FileText, Download } from 'lucide-react';
+import { Users, Shield, Activity, Trash2, UserPlus, UserMinus, FileText, Download, Globe } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface AdminUser {
@@ -27,6 +27,15 @@ interface AuditReport {
   folder: string;
 }
 
+interface AuditLead {
+  id: string;
+  url: string;
+  domain: string | null;
+  grade: string | null;
+  email: string | null;
+  created_at: string;
+}
+
 export default function AdminDashboard() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [total, setTotal] = useState(0);
@@ -34,6 +43,8 @@ export default function AdminDashboard() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [reports, setReports] = useState<AuditReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(false);
+  const [leads, setLeads] = useState<AuditLead[]>([]);
+  const [leadsLoading, setLeadsLoading] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -71,10 +82,24 @@ export default function AdminDashboard() {
     setReportsLoading(false);
   }, []);
 
+  const fetchLeads = useCallback(async () => {
+    setLeadsLoading(true);
+    const { data, error } = await supabase
+      .from('audit_leads')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (!error && data) {
+      setLeads(data as AuditLead[]);
+    }
+    setLeadsLoading(false);
+  }, []);
+
   useEffect(() => {
     fetchUsers();
     fetchReports();
-  }, [fetchUsers, fetchReports]);
+    fetchLeads();
+  }, [fetchUsers, fetchReports, fetchLeads]);
 
   const assignRole = async (userId: string, role: string) => {
     setActionLoading(userId);
@@ -180,6 +205,7 @@ export default function AdminDashboard() {
         <TabsList>
           <TabsTrigger value="users">User Management</TabsTrigger>
           <TabsTrigger value="recent">Recent Signups</TabsTrigger>
+          <TabsTrigger value="leads">Audit Leads</TabsTrigger>
           <TabsTrigger value="reports">Audit Reports</TabsTrigger>
           <TabsTrigger value="system">System Info</TabsTrigger>
         </TabsList>
@@ -378,6 +404,59 @@ export default function AdminDashboard() {
                           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => downloadReport(r.folder, r.name)} title="Download report">
                             <Download className="h-3.5 w-3.5" />
                           </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="leads">
+          <Card>
+            <CardHeader>
+              <CardTitle>Audit Leads</CardTitle>
+              <CardDescription>All URLs submitted for security audits</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {leadsLoading ? (
+                <div className="flex justify-center py-8">
+                  <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : leads.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4">No audit submissions yet.</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>URL</TableHead>
+                      <TableHead>Domain</TableHead>
+                      <TableHead>Grade</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {leads.map((l) => (
+                      <TableRow key={l.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
+                            <span className="text-sm font-medium text-foreground truncate max-w-[250px]" title={l.url}>{l.url}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{l.domain || '—'}</TableCell>
+                        <TableCell>
+                          {l.grade ? (
+                            <Badge variant={l.grade === 'A' || l.grade === 'B' ? 'default' : 'destructive'} className="text-xs">
+                              {l.grade}
+                            </Badge>
+                          ) : '—'}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground font-mono">{l.email || '—'}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {new Date(l.created_at).toLocaleString()}
                         </TableCell>
                       </TableRow>
                     ))}
