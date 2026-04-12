@@ -135,19 +135,46 @@ async function checkExposedPaths(baseUrl: string): Promise<Finding[]> {
 
   const checks = paths.map(async ({ path, severity, title }) => {
     try {
+      const targetUrl = `${baseUrl}${path}`
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 5000)
-      const res = await fetch(`${baseUrl}${path}`, { method: 'HEAD', signal: controller.signal, redirect: 'follow' })
+      const res = await fetch(targetUrl, {
+        method: 'GET',
+        signal: controller.signal,
+        redirect: 'follow',
+      })
       clearTimeout(timeout)
-      if (res.ok) {
-        findings.push({
-          category: 'Exposed Paths',
-          title,
-          severity: severity === 'info' ? 'info' : severity,
-          description: `${path} is accessible (HTTP ${res.status}).`,
-          recommendation: severity === 'info' ? 'Review contents for sensitive disallow rules.' : `Remove or restrict access to ${path} immediately.`,
-        })
+
+      if (!res.ok) return
+
+      // Detect redirects: if final URL differs from requested URL, it's a soft 404 / redirect
+      const finalUrl = res.url
+      if (finalUrl && finalUrl !== targetUrl) {
+        // The server redirected away — not a real exposed file
+        return
       }
+
+      // Content-type sanity check: sensitive files should not return HTML
+      const contentType = (res.headers.get('content-type') || '').toLowerCase()
+      const isHtmlResponse = contentType.includes('text/html')
+
+      // For non-info paths, an HTML response likely means a custom error/redirect page
+      if (severity !== 'info' && isHtmlResponse) {
+        // Check content length — a real .env or .git/config is typically small and not HTML
+        const body = await res.text()
+        // If it looks like a full HTML page, skip it
+        if (body.includes('<!DOCTYPE') || body.includes('<html') || body.includes('<head')) {
+          return
+        }
+      }
+
+      findings.push({
+        category: 'Exposed Paths',
+        title,
+        severity: severity === 'info' ? 'info' : severity,
+        description: `${path} is accessible (HTTP ${res.status}).`,
+        recommendation: severity === 'info' ? 'Review contents for sensitive disallow rules.' : `Remove or restrict access to ${path} immediately.`,
+      })
     } catch {
       // timeout or error — path not accessible, which is good
     }
@@ -173,7 +200,8 @@ async function checkSubdomains(domain: string): Promise<Finding[]> {
         const names = (entry.name_value || '').split('\n')
         for (const name of names) {
           const clean = name.trim().replace(/^\*\./, '')
-          if (clean && clean !== domain && clean.endsWith(domain)) {
+          // Skip email addresses and invalid entries
+          if (clean && clean !== domain && clean.endsWith(domain) && !clean.includes('@')) {
             subdomains.add(clean)
           }
         }
@@ -207,6 +235,7 @@ function calculateGrade(findings: Finding[]): string {
     else if (f.severity === 'medium') score -= 5
     else if (f.severity === 'low') score -= 2
   }
+  score = Math.max(0, score)
   if (score >= 90) return 'A'
   if (score >= 80) return 'B'
   if (score >= 65) return 'C'

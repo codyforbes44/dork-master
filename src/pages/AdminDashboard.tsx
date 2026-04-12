@@ -178,13 +178,15 @@ export default function AdminDashboard() {
       </div>
 
       <Tabs defaultValue="users">
-        <TabsList>
-          <TabsTrigger value="users">User Management</TabsTrigger>
-          <TabsTrigger value="recent">Recent Signups</TabsTrigger>
-          <TabsTrigger value="leads">Audit Leads</TabsTrigger>
-          <TabsTrigger value="reports">Audit Reports</TabsTrigger>
-          <TabsTrigger value="system">System Info</TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <TabsList className="w-max sm:w-auto">
+            <TabsTrigger value="users">User Management</TabsTrigger>
+            <TabsTrigger value="recent">Recent Signups</TabsTrigger>
+            <TabsTrigger value="leads">Audit Leads</TabsTrigger>
+            <TabsTrigger value="reports">Audit Reports</TabsTrigger>
+            <TabsTrigger value="system">System Info</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="users">
           <Card>
@@ -198,6 +200,7 @@ export default function AdminDashboard() {
                   <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : (
+                <div className="overflow-x-auto -mx-6 px-6">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -277,6 +280,7 @@ export default function AdminDashboard() {
                     ))}
                   </TableBody>
                 </Table>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -352,6 +356,7 @@ export default function AdminDashboard() {
               ) : reports.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4">No reports generated yet.</p>
               ) : (
+                <div className="overflow-x-auto -mx-6 px-6">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -385,6 +390,7 @@ export default function AdminDashboard() {
                     ))}
                   </TableBody>
                 </Table>
+                </div>
               )}
             </CardContent>
           </Card>

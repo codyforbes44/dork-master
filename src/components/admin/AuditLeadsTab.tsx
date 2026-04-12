@@ -85,9 +85,9 @@ export default function AuditLeadsTab() {
         <CardDescription>All URLs submitted for security audits ({filtered.length} of {leads.length})</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Filters */}
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="relative flex-1 min-w-[200px]">
+        {/* Filters — stack on mobile, row on desktop */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search URL, domain, or email…"
@@ -98,7 +98,7 @@ export default function AuditLeadsTab() {
           </div>
 
           <Select value={gradeFilter} onValueChange={setGradeFilter}>
-            <SelectTrigger className="w-[120px] h-9">
+            <SelectTrigger className="w-full sm:w-[120px] h-9">
               <SelectValue placeholder="Grade" />
             </SelectTrigger>
             <SelectContent>
@@ -109,38 +109,40 @@ export default function AuditLeadsTab() {
             </SelectContent>
           </Select>
 
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className={cn("h-9 justify-start text-left font-normal w-[140px]", !dateFrom && "text-muted-foreground")}>
-                <CalendarIcon className="mr-1.5 h-3.5 w-3.5" />
-                {dateFrom ? format(dateFrom, 'MMM d, yyyy') : 'From date'}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className={cn("p-3 pointer-events-auto")} />
-            </PopoverContent>
-          </Popover>
+          <div className="flex gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("h-9 justify-start text-left font-normal flex-1 sm:flex-none sm:w-[140px]", !dateFrom && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-1.5 h-3.5 w-3.5" />
+                  {dateFrom ? format(dateFrom, 'MMM d, yyyy') : 'From date'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className={cn("p-3 pointer-events-auto")} />
+              </PopoverContent>
+            </Popover>
 
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className={cn("h-9 justify-start text-left font-normal w-[140px]", !dateTo && "text-muted-foreground")}>
-                <CalendarIcon className="mr-1.5 h-3.5 w-3.5" />
-                {dateTo ? format(dateTo, 'MMM d, yyyy') : 'To date'}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className={cn("p-3 pointer-events-auto")} />
-            </PopoverContent>
-          </Popover>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("h-9 justify-start text-left font-normal flex-1 sm:flex-none sm:w-[140px]", !dateTo && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-1.5 h-3.5 w-3.5" />
+                  {dateTo ? format(dateTo, 'MMM d, yyyy') : 'To date'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className={cn("p-3 pointer-events-auto")} />
+              </PopoverContent>
+            </Popover>
+          </div>
 
           {hasFilters && (
-            <Button variant="ghost" size="sm" className="h-9" onClick={clearFilters}>
+            <Button variant="ghost" size="sm" className="h-9 self-start sm:self-auto" onClick={clearFilters}>
               <X className="h-3.5 w-3.5 mr-1" /> Clear
             </Button>
           )}
         </div>
 
-        {/* Table */}
+        {/* Table with horizontal scroll on mobile */}
         {loading ? (
           <div className="flex justify-center py-8">
             <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -150,41 +152,45 @@ export default function AuditLeadsTab() {
             {leads.length === 0 ? 'No audit submissions yet.' : 'No results match your filters.'}
           </p>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>URL</TableHead>
-                <TableHead>Domain</TableHead>
-                <TableHead>Grade</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Date</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((l) => (
-                <TableRow key={l.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <span className="text-sm font-medium text-foreground truncate max-w-[250px]" title={l.url}>{l.url}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{l.domain || '—'}</TableCell>
-                  <TableCell>
-                    {l.grade ? (
-                      <Badge variant={l.grade === 'A' || l.grade === 'B' ? 'default' : 'destructive'} className="text-xs">
-                        {l.grade}
-                      </Badge>
-                    ) : '—'}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground font-mono">{l.email || '—'}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {new Date(l.created_at).toLocaleString()}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto -mx-4 sm:mx-0">
+            <div className="min-w-[600px] px-4 sm:px-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>URL</TableHead>
+                    <TableHead>Domain</TableHead>
+                    <TableHead>Grade</TableHead>
+                    <TableHead className="hidden sm:table-cell">Email</TableHead>
+                    <TableHead>Date</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((l) => (
+                    <TableRow key={l.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
+                          <span className="text-sm font-medium text-foreground truncate max-w-[180px] sm:max-w-[250px]" title={l.url}>{l.url}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{l.domain || '—'}</TableCell>
+                      <TableCell>
+                        {l.grade ? (
+                          <Badge variant={l.grade === 'A' || l.grade === 'B' ? 'default' : 'destructive'} className="text-xs">
+                            {l.grade}
+                          </Badge>
+                        ) : '—'}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground font-mono hidden sm:table-cell">{l.email || '—'}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {new Date(l.created_at).toLocaleDateString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
         )}
       </CardContent>
     </Card>
