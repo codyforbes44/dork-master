@@ -82,10 +82,24 @@ export default function AdminDashboard() {
     setReportsLoading(false);
   }, []);
 
+  const fetchLeads = useCallback(async () => {
+    setLeadsLoading(true);
+    const { data, error } = await supabase
+      .from('audit_leads')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (!error && data) {
+      setLeads(data as AuditLead[]);
+    }
+    setLeadsLoading(false);
+  }, []);
+
   useEffect(() => {
     fetchUsers();
     fetchReports();
-  }, [fetchUsers, fetchReports]);
+    fetchLeads();
+  }, [fetchUsers, fetchReports, fetchLeads]);
 
   const assignRole = async (userId: string, role: string) => {
     setActionLoading(userId);
