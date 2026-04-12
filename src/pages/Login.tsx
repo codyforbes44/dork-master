@@ -3,7 +3,7 @@ import { Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { lovable } from '@/integrations/lovable/index';
 import { useAuth } from '@/hooks/useAuth';
-import { Navigate } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import loginBg from '@/assets/login-bg.png';
 
 export default function Login() {
@@ -91,6 +91,9 @@ export default function Login() {
             {signingIn ? 'Signing in…' : '3ʙɪ Access'}
           </Button>
         </div>
+        <Link to="/audit" className="text-xs text-primary/70 hover:text-primary underline underline-offset-4 transition-colors">
+          Free Security Audit →
+        </Link>
         <p className="text-xs text-muted-foreground/60">
           For authorized security research only
         </p>

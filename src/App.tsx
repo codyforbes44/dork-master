@@ -9,6 +9,7 @@ import { AdminRoute } from "@/components/AdminRoute";
 import { Layout } from "@/components/Layout";
 import { DisclaimerModal } from "@/components/DisclaimerModal";
 import Login from "./pages/Login";
+import PublicAudit from "./pages/PublicAudit";
 import Index from "./pages/Index";
 import DorkEngine from "./pages/DorkEngine";
 import MultiPlatform from "./pages/MultiPlatform";
@@ -32,6 +33,7 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/audit" element={<PublicAudit />} />
             <Route
               path="*"
               element={
