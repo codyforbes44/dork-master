@@ -119,6 +119,15 @@ export default function AdminDashboard() {
     setActionLoading(null);
   };
 
+  const downloadReport = async (folder: string, name: string) => {
+    const { data, error } = await supabase.storage.from('audit-reports').createSignedUrl(`${folder}/${name}`, 3600);
+    if (error || !data?.signedUrl) {
+      toast.error('Failed to get download link');
+      return;
+    }
+    window.open(data.signedUrl, '_blank');
+  };
+
   const recentSignups = users
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 5);
