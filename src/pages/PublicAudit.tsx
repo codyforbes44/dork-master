@@ -158,6 +158,17 @@ export default function PublicAudit() {
 
       setResult(data as AuditResult);
       setProgress(100);
+
+      // Log every audit submission for admin review
+      try {
+        supabase.from('audit_leads').insert({
+          url: url.trim(),
+          domain: (data as AuditResult).domain,
+          grade: (data as AuditResult).grade,
+        });
+      } catch {
+        // silent
+      }
     } catch (err: any) {
       setError(err.message || 'Audit failed');
     } finally {
