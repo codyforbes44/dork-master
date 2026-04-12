@@ -39,7 +39,7 @@ export function DisclaimerModal() {
           <DialogTitle className="text-xl">Ethical Use Disclaimer</DialogTitle>
           <DialogDescription className="text-sm pt-2 space-y-3">
             <p>
-              DorkMaster is designed exclusively for <strong className="text-foreground">authorized security research</strong>, bug bounty programs, and OSINT investigations.
+              Dorks.me is designed exclusively for <strong className="text-foreground">authorized security research</strong>, bug bounty programs, and OSINT investigations.
             </p>
             <div className="flex items-start gap-2 bg-destructive/10 border border-destructive/20 rounded-md p-3 text-left">
               <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />

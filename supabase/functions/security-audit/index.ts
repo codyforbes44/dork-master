@@ -164,7 +164,7 @@ async function checkSubdomains(domain: string): Promise<Finding[]> {
     if (!supabaseUrl) return findings
 
     const crtUrl = `https://crt.sh/?q=%25.${encodeURIComponent(domain)}&output=json`
-    const res = await fetch(crtUrl, { headers: { 'User-Agent': 'DorkMaster/1.0' } })
+    const res = await fetch(crtUrl, { headers: { 'User-Agent': 'Dorks.me/1.0' } })
 
     if (res.ok) {
       const data = await res.json()

@@ -323,7 +323,7 @@ export default function AdminDashboard() {
             <CardContent>
               <div className="space-y-3">
                 {[
-                  ['App Name', 'DorkMaster'],
+                  ['App Name', 'Dorks.me'],
                   ['Version', 'v1.0.0'],
                   ['Auth Provider', 'Google OAuth (Lovable Cloud)'],
                   ['Total Registered Users', String(total)],

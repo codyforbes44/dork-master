@@ -54,7 +54,7 @@ export function AppSidebar() {
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <h1 className="text-sm font-bold text-gradient">DorkMaster</h1>
+              <h1 className="text-sm font-bold text-gradient">Dorks.me</h1>
               <p className="text-[10px] text-muted-foreground">Recon Suite v1.0</p>
             </div>
           )}
