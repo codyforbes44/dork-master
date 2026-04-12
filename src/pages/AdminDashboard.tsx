@@ -205,6 +205,7 @@ export default function AdminDashboard() {
         <TabsList>
           <TabsTrigger value="users">User Management</TabsTrigger>
           <TabsTrigger value="recent">Recent Signups</TabsTrigger>
+          <TabsTrigger value="leads">Audit Leads</TabsTrigger>
           <TabsTrigger value="reports">Audit Reports</TabsTrigger>
           <TabsTrigger value="system">System Info</TabsTrigger>
         </TabsList>
