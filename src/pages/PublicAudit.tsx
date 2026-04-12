@@ -277,7 +277,7 @@ export default function PublicAudit() {
           <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 max-w-xl mx-auto">
             <Input
               ref={inputRef}
-              type="url"
+              type="text"
               inputMode="url"
               autoComplete="url"
               autoCapitalize="none"
