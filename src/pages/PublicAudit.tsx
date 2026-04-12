@@ -161,7 +161,7 @@ export default function PublicAudit() {
 
       // Log every audit submission for admin review
       try {
-        supabase.from('audit_leads').insert({
+        await supabase.from('audit_leads').insert({
           url: url.trim(),
           domain: (data as AuditResult).domain,
           grade: (data as AuditResult).grade,
