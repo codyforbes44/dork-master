@@ -1,49 +1,71 @@
 
 
-# Admin System and Dashboard
+# Public Security Audit Homepage
 
 ## Overview
-Create a role-based admin system, assign `codyforbes@gmail.com` as admin, and build an Admin Dashboard with user management, auth logs overview, and app statistics.
+Create a public-facing page at `/audit` (outside the ProtectedRoute) where unauthenticated users can submit a URL for a security-focused audit. The system runs multiple checks via an edge function, displays results, and lets users download a professionally formatted PDF report.
 
-## Database Changes (Migration)
+## Architecture
 
-1. **Create `app_role` enum**: `admin`, `moderator`, `user`
-2. **Create `user_roles` table** with RLS:
-   - `id uuid PK`, `user_id uuid FK auth.users`, `role app_role`, unique constraint on `(user_id, role)`
-   - RLS: admins can read all rows; users can read their own
-3. **Create `has_role` security definer function** to check roles without RLS recursion
-4. **Insert admin role** for user `084f0685-d9a8-42f7-b402-745d76b16d2d` (codyforbes@gmail.com)
+```text
+User submits URL → Edge Function (security-audit) → Runs checks → Returns JSON
+                                                        ↓
+                                              Frontend renders results
+                                                        ↓
+                                              Client-side PDF generation (jsPDF)
+```
 
-## Frontend Changes
+## What the Audit Checks
 
-### `src/hooks/useAdmin.ts`
-- Hook that queries `user_roles` table using `has_role` function or direct query
-- Returns `isAdmin`, `loading`
-- Caches result for the session
+The edge function `security-audit` will perform these passive, non-intrusive checks:
 
-### `src/pages/AdminDashboard.tsx`
-Admin-only page with tabs/sections:
+1. **HTTP Headers** — security headers (X-Frame-Options, CSP, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy)
+2. **SSL/TLS** — certificate validity, expiry, issuer
+3. **DNS Records** — MX, TXT (SPF/DMARC/DKIM presence)
+4. **Technology Detection** — server header, X-Powered-By, generator meta tags
+5. **Subdomain Enumeration** — via crt.sh (reuse existing proxy logic)
+6. **Open Redirect Indicators** — common redirect parameters in sitemap/links
+7. **Exposed Paths** — check for common sensitive paths (robots.txt, .git/config, .env, wp-admin, etc.)
+8. **Cookie Security** — HttpOnly, Secure, SameSite flags
 
-- **User Management** — list all users from `auth.users` via an edge function (since client can't query `auth.users`), view roles, assign/remove roles
-- **App Statistics** — total users, signups over time, active sessions
-- **System Info** — app version, environment status
+Each check returns a severity (critical/high/medium/low/info) and recommendation.
 
-### `src/components/AdminRoute.tsx`
-- Wraps `ProtectedRoute` with additional admin role check
-- Redirects non-admins to `/` with a toast
+## Changes
 
-### `supabase/functions/admin-users/index.ts`
-- Edge function that uses the service role key to list users from `auth.admin.listUsers()`
-- Validates the calling user is an admin via `has_role` before returning data
-- Supports actions: list users, delete user, update user metadata
+### 1. Edge Function: `supabase/functions/security-audit/index.ts`
+- Accepts `{ url: string }` POST body
+- Validates URL format
+- Runs all checks in parallel (fetch headers, DNS via DoH, crt.sh, path probing)
+- Returns structured JSON with findings array
+- No auth required (public endpoint)
+- Rate-limit awareness via response headers
 
-### Route & Navigation Updates
-- **`src/App.tsx`**: Add `/admin` route wrapped in `AdminRoute`
-- **`src/components/AppSidebar.tsx`**: Conditionally show "Admin" nav item (with shield icon) only for admin users
+### 2. New Page: `src/pages/PublicAudit.tsx`
+- Full-screen dark themed page matching existing design (green primary, dark bg)
+- Hero section with DorkMaster branding, tagline, URL input
+- Submit triggers audit → loading state with progress indicators per check
+- Results displayed as categorized cards with severity badges
+- Overall security score (A-F grade)
+- "Download PDF Report" button
+- No sidebar, no auth required
+
+### 3. PDF Generation: Client-side with `jsPDF` + `jspdf-autotable`
+- Professional report layout: cover page, executive summary, detailed findings table, recommendations
+- DorkMaster branding, timestamp, target URL
+- Severity color coding
+- Install: `jspdf` and `jspdf-autotable` packages
+
+### 4. Route Update: `src/App.tsx`
+- Add `/audit` route BEFORE the ProtectedRoute catch-all, alongside `/login`
+- No auth wrapper needed
+
+### 5. Login Page Link
+- Add a small "Free Security Audit" link on the login page pointing to `/audit`
 
 ## Technical Details
-- User ID for codyforbes@gmail.com: `084f0685-d9a8-42f7-b402-745d76b16d2d`
-- The `has_role` function uses `SECURITY DEFINER` to bypass RLS and prevent recursive policy checks
-- Edge function uses `SUPABASE_SERVICE_ROLE_KEY` (already configured) for admin API access
-- No changes to existing color scheme, routing structure, or Zustand stores
+- Edge function uses `Deno.env.get('SUPABASE_URL')` for internal crt.sh proxy calls
+- DNS checks via Google DoH API (`dns.google/resolve`)
+- Exposed path checks use HEAD requests with short timeouts
+- PDF generated entirely client-side — no server-side PDF dependencies
+- No database tables needed — audit is stateless
 
