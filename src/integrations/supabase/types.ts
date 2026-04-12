@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_leads: {
+        Row: {
+          created_at: string
+          domain: string | null
+          email: string
+          grade: string | null
+          id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          domain?: string | null
+          email: string
+          grade?: string | null
+          id?: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string | null
+          email?: string
+          grade?: string | null
+          id?: string
+          url?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
