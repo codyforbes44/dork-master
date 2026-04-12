@@ -145,7 +145,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Users</CardTitle>
@@ -178,7 +178,7 @@ export default function AdminDashboard() {
       </div>
 
       <Tabs defaultValue="users">
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
           <TabsList className="w-max sm:w-auto">
             <TabsTrigger value="users">User Management</TabsTrigger>
             <TabsTrigger value="recent">Recent Signups</TabsTrigger>
