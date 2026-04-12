@@ -413,6 +413,59 @@ export default function AdminDashboard() {
             </CardContent>
           </Card>
         </TabsContent>
+        <TabsContent value="leads">
+          <Card>
+            <CardHeader>
+              <CardTitle>Audit Leads</CardTitle>
+              <CardDescription>All URLs submitted for security audits</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {leadsLoading ? (
+                <div className="flex justify-center py-8">
+                  <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : leads.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-4">No audit submissions yet.</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>URL</TableHead>
+                      <TableHead>Domain</TableHead>
+                      <TableHead>Grade</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {leads.map((l) => (
+                      <TableRow key={l.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
+                            <span className="text-sm font-medium text-foreground truncate max-w-[250px]" title={l.url}>{l.url}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{l.domain || '—'}</TableCell>
+                        <TableCell>
+                          {l.grade ? (
+                            <Badge variant={l.grade === 'A' || l.grade === 'B' ? 'default' : 'destructive'} className="text-xs">
+                              {l.grade}
+                            </Badge>
+                          ) : '—'}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground font-mono">{l.email || '—'}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {new Date(l.created_at).toLocaleString()}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
     </div>
   );
