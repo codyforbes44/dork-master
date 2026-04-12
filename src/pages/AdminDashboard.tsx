@@ -27,6 +27,15 @@ interface AuditReport {
   folder: string;
 }
 
+interface AuditLead {
+  id: string;
+  url: string;
+  domain: string | null;
+  grade: string | null;
+  email: string | null;
+  created_at: string;
+}
+
 export default function AdminDashboard() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [total, setTotal] = useState(0);
@@ -34,6 +43,8 @@ export default function AdminDashboard() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [reports, setReports] = useState<AuditReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(false);
+  const [leads, setLeads] = useState<AuditLead[]>([]);
+  const [leadsLoading, setLeadsLoading] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
