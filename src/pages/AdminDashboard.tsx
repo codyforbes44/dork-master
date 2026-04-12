@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, Shield, Activity, Trash2, UserPlus, UserMinus } from 'lucide-react';
+import { Users, Shield, Activity, Trash2, UserPlus, UserMinus, FileText, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface AdminUser {

@@ -111,6 +111,19 @@ function generatePDF(result: AuditResult) {
       });
 
       doc.save(`security-audit-${result.domain}.pdf`);
+
+      // Fire-and-forget: upload a copy for admin review
+      try {
+        const blob = doc.output('blob');
+        const ts = new Date().toISOString().replace(/[:.]/g, '-');
+        const path = `${result.domain}/${ts}.pdf`;
+        supabase.storage.from('audit-reports').upload(path, blob, {
+          contentType: 'application/pdf',
+          upsert: false,
+        });
+      } catch {
+        // silent — don't block user experience
+      }
     });
   });
 }
