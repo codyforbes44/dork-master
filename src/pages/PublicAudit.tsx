@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Shield, Search, Download, AlertTriangle, CheckCircle, Info, XCircle, ArrowLeft, Mail } from 'lucide-react';
+import { Shield, Search, Download, AlertTriangle, CheckCircle, Info, XCircle, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -122,11 +122,6 @@ export default function PublicAudit() {
   const [result, setResult] = useState<AuditResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [email, setEmail] = useState('');
-  const [emailSubmitted, setEmailSubmitted] = useState(false);
-  const [emailLoading, setEmailLoading] = useState(false);
-  const [emailError, setEmailError] = useState<string | null>(null);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) return;
@@ -134,8 +129,6 @@ export default function PublicAudit() {
     setLoading(true);
     setError(null);
     setResult(null);
-    setEmailSubmitted(false);
-    setEmail('');
     setProgress(10);
 
     const progressInterval = setInterval(() => {
@@ -157,37 +150,6 @@ export default function PublicAudit() {
     } finally {
       clearInterval(progressInterval);
       setLoading(false);
-    }
-  };
-
-  const handleEmailSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = email.trim();
-    if (!trimmed || !result) return;
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmed)) {
-      setEmailError('Please enter a valid email address.');
-      return;
-    }
-
-    setEmailLoading(true);
-    setEmailError(null);
-
-    try {
-      const { error: insertError } = await supabase.from('audit_leads').insert({
-        email: trimmed,
-        url: result.url,
-        domain: result.domain,
-        grade: result.grade,
-      });
-
-      if (insertError) throw new Error(insertError.message);
-      setEmailSubmitted(true);
-    } catch (err: any) {
-      setEmailError(err.message || 'Something went wrong.');
-    } finally {
-      setEmailLoading(false);
     }
   };
 
@@ -219,7 +181,7 @@ export default function PublicAudit() {
             Free <span className="text-primary">Security Audit</span>
           </h1>
           <p className="text-muted-foreground text-sm sm:text-base md:text-lg max-w-xl mx-auto">
-            Enter any URL for an instant, non-intrusive security assessment. Get a professional PDF report.
+            Enter any URL for an instant, non-intrusive security assessment. Get a professional PDF report — no account needed.
           </p>
 
           <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 max-w-xl mx-auto">
@@ -252,47 +214,8 @@ export default function PublicAudit() {
         </div>
       </section>
 
-      {/* Email Gate */}
-      {result && !emailSubmitted && (
-        <section className="pb-12 md:pb-20 px-4">
-          <div className="max-w-lg mx-auto">
-            <Card className="bg-card border-border text-center">
-              <CardContent className="pt-8 pb-8 px-4 sm:px-6 space-y-4">
-                <div className={`text-6xl sm:text-7xl font-black ${gradeColors[result.grade] || 'text-foreground'} blur-sm select-none`}>
-                  {result.grade}
-                </div>
-                <p className="text-sm text-muted-foreground">Your audit is ready</p>
-                <h2 className="text-lg sm:text-xl font-semibold">Enter your email to view full results</h2>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Get access to all {result.findings.length} findings and download the PDF report.
-                </p>
-
-                <form onSubmit={handleEmailSubmit} className="flex flex-col sm:flex-row gap-2 pt-2">
-                  <Input
-                    type="email"
-                    placeholder="you@company.com"
-                    value={email}
-                    onChange={e => { setEmail(e.target.value); setEmailError(null); }}
-                    disabled={emailLoading}
-                    className="h-11 sm:h-12 text-sm bg-background border-border"
-                  />
-                  <Button type="submit" disabled={emailLoading || !email.trim()} className="h-11 sm:h-12 px-6 gap-2 shrink-0">
-                    <Mail className="h-4 w-4" />
-                    {emailLoading ? 'Submitting…' : 'View Results'}
-                  </Button>
-                </form>
-
-                {emailError && (
-                  <p className="text-xs text-destructive">{emailError}</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-      )}
-
-      {/* Results — only shown after email submission */}
-      {result && emailSubmitted && (
+      {/* Results */}
+      {result && (
         <section className="pb-12 md:pb-20 px-4">
           <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8">
             {/* Grade + Download */}
