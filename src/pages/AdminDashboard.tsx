@@ -49,9 +49,32 @@ export default function AdminDashboard() {
     setLoading(false);
   }, []);
 
+  const fetchReports = useCallback(async () => {
+    setReportsLoading(true);
+    const { data: folders } = await supabase.storage.from('audit-reports').list('', { limit: 200 });
+    const allReports: AuditReport[] = [];
+    if (folders) {
+      for (const folder of folders) {
+        if (folder.id === null || folder.name === '.emptyFolderPlaceholder') continue;
+        const { data: files } = await supabase.storage.from('audit-reports').list(folder.name, { limit: 200 });
+        if (files) {
+          files.forEach((f) => {
+            if (f.name !== '.emptyFolderPlaceholder') {
+              allReports.push({ name: f.name, created_at: f.created_at || '', metadata: f.metadata as any, folder: folder.name });
+            }
+          });
+        }
+      }
+    }
+    allReports.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    setReports(allReports);
+    setReportsLoading(false);
+  }, []);
+
   useEffect(() => {
     fetchUsers();
-  }, [fetchUsers]);
+    fetchReports();
+  }, [fetchUsers, fetchReports]);
 
   const assignRole = async (userId: string, role: string) => {
     setActionLoading(userId);
