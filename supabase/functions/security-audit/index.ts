@@ -11,37 +11,108 @@ interface Finding {
   recommendation: string
 }
 
+const VALID_REFERRER_POLICIES = new Set([
+  'no-referrer', 'no-referrer-when-downgrade', 'origin', 'origin-when-cross-origin',
+  'same-origin', 'strict-origin', 'strict-origin-when-cross-origin', 'unsafe-url',
+]);
+
+const CSP_DIRECTIVES = [
+  'default-src', 'script-src', 'style-src', 'img-src', 'connect-src', 'font-src',
+  'object-src', 'media-src', 'frame-src', 'child-src', 'worker-src', 'base-uri',
+  'form-action', 'frame-ancestors', 'sandbox', 'report-uri', 'report-to',
+];
+
 function parseDomain(urlStr: string): string {
   const u = new URL(urlStr)
   return u.hostname
 }
 
+async function mergeHeaders(url: string): Promise<{ merged: Headers; ok: boolean; errorMsg?: string }> {
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  const merged = new Headers();
+
+  try {
+    // Fetch 1: redirect: manual — captures initial HTTPS response (HSTS lives here)
+    const res1 = await fetch(url, { method: 'GET', redirect: 'manual', headers: { 'User-Agent': ua } });
+    res1.headers.forEach((v, k) => { if (!merged.has(k)) merged.set(k, v); });
+
+    // Fetch 2: redirect: follow — captures final destination headers
+    const res2 = await fetch(url, { method: 'GET', redirect: 'follow', headers: { 'User-Agent': ua } });
+    res2.headers.forEach((v, k) => { if (!merged.has(k)) merged.set(k, v); });
+
+    return { merged, ok: true };
+  } catch (e) {
+    return { merged, ok: false, errorMsg: (e as Error).message };
+  }
+}
+
+function validateHeaderValue(header: string, value: string): { valid: boolean; issue?: string } {
+  const v = value.trim().toLowerCase();
+  switch (header) {
+    case 'strict-transport-security': {
+      const match = v.match(/max-age=(\d+)/);
+      if (!match || parseInt(match[1]) <= 0) return { valid: false, issue: 'max-age missing or 0' };
+      return { valid: true };
+    }
+    case 'content-security-policy': {
+      const hasDirective = CSP_DIRECTIVES.some(d => v.includes(d));
+      if (!hasDirective) return { valid: false, issue: 'No recognized CSP directive found' };
+      return { valid: true };
+    }
+    case 'x-frame-options': {
+      if (v !== 'deny' && v !== 'sameorigin') return { valid: false, issue: `Expected DENY or SAMEORIGIN, got "${value.trim()}"` };
+      return { valid: true };
+    }
+    case 'x-content-type-options': {
+      if (v !== 'nosniff') return { valid: false, issue: `Expected nosniff, got "${value.trim()}"` };
+      return { valid: true };
+    }
+    case 'referrer-policy': {
+      // May contain comma-separated fallbacks
+      const policies = v.split(',').map(p => p.trim());
+      const allValid = policies.every(p => VALID_REFERRER_POLICIES.has(p));
+      if (!allValid) return { valid: false, issue: `Unrecognized policy value: "${value.trim()}"` };
+      return { valid: true };
+    }
+    case 'permissions-policy':
+      return { valid: value.trim().length > 0 };
+    default:
+      return { valid: true };
+  }
+}
+
 async function checkHeaders(url: string): Promise<Finding[]> {
   const findings: Finding[] = []
-  try {
-    const res = await fetch(url, { method: 'GET', redirect: 'follow' })
-    const headers = res.headers
+  const { merged: headers, ok, errorMsg } = await mergeHeaders(url);
 
-    const securityHeaders: Record<string, { severity: 'high' | 'medium'; rec: string }> = {
-      'strict-transport-security': { severity: 'high', rec: 'Add Strict-Transport-Security header with max-age of at least 31536000' },
-      'content-security-policy': { severity: 'high', rec: 'Implement a Content-Security-Policy to prevent XSS and data injection attacks' },
-      'x-frame-options': { severity: 'medium', rec: 'Add X-Frame-Options: DENY or SAMEORIGIN to prevent clickjacking' },
-      'x-content-type-options': { severity: 'medium', rec: 'Add X-Content-Type-Options: nosniff to prevent MIME-type sniffing' },
-      'referrer-policy': { severity: 'low' as any, rec: 'Add Referrer-Policy header to control referrer information' },
-      'permissions-policy': { severity: 'low' as any, rec: 'Add Permissions-Policy to restrict browser features' },
-    }
+  if (!ok) {
+    findings.push({ category: 'HTTP Headers', title: 'Failed to fetch URL', severity: 'high', description: `Could not connect: ${errorMsg}`, recommendation: 'Verify the URL is accessible.' });
+    return findings;
+  }
 
-    for (const [header, info] of Object.entries(securityHeaders)) {
-      const value = headers.get(header)
-      if (!value) {
-        findings.push({
-          category: 'HTTP Headers',
-          title: `Missing ${header}`,
-          severity: info.severity,
-          description: `The ${header} header is not set.`,
-          recommendation: info.rec,
-        })
-      } else {
+  const securityHeaders: Record<string, { severity: 'high' | 'medium' | 'low'; rec: string }> = {
+    'strict-transport-security': { severity: 'high', rec: 'Add Strict-Transport-Security header with max-age of at least 31536000' },
+    'content-security-policy': { severity: 'high', rec: 'Implement a Content-Security-Policy to prevent XSS and data injection attacks' },
+    'x-frame-options': { severity: 'medium', rec: 'Add X-Frame-Options: DENY or SAMEORIGIN to prevent clickjacking' },
+    'x-content-type-options': { severity: 'medium', rec: 'Add X-Content-Type-Options: nosniff to prevent MIME-type sniffing' },
+    'referrer-policy': { severity: 'low', rec: 'Add Referrer-Policy header to control referrer information' },
+    'permissions-policy': { severity: 'low', rec: 'Add Permissions-Policy to restrict browser features' },
+  }
+
+  for (const [header, info] of Object.entries(securityHeaders)) {
+    const value = headers.get(header)
+    if (!value) {
+      findings.push({
+        category: 'HTTP Headers',
+        title: `Missing ${header}`,
+        severity: info.severity,
+        description: `The ${header} header is not set.`,
+        recommendation: info.rec,
+      })
+    } else {
+      // Validate value
+      const validation = validateHeaderValue(header, value);
+      if (validation.valid) {
         findings.push({
           category: 'HTTP Headers',
           title: `${header} present`,
@@ -49,49 +120,54 @@ async function checkHeaders(url: string): Promise<Finding[]> {
           description: `Value: ${value.substring(0, 200)}`,
           recommendation: 'No action needed.',
         })
+      } else {
+        findings.push({
+          category: 'HTTP Headers',
+          title: `${header} misconfigured`,
+          severity: 'medium',
+          description: `Header present but invalid: ${validation.issue}. Value: ${value.substring(0, 200)}`,
+          recommendation: info.rec,
+        })
       }
     }
-
-    // Cookie security
-    const setCookie = headers.get('set-cookie')
-    if (setCookie) {
-      if (!setCookie.toLowerCase().includes('httponly')) {
-        findings.push({ category: 'Cookies', title: 'Missing HttpOnly flag', severity: 'medium', description: 'Cookies are set without HttpOnly flag.', recommendation: 'Add HttpOnly flag to sensitive cookies.' })
-      }
-      if (!setCookie.toLowerCase().includes('secure')) {
-        findings.push({ category: 'Cookies', title: 'Missing Secure flag', severity: 'medium', description: 'Cookies are set without Secure flag.', recommendation: 'Add Secure flag to all cookies.' })
-      }
-      if (!setCookie.toLowerCase().includes('samesite')) {
-        findings.push({ category: 'Cookies', title: 'Missing SameSite flag', severity: 'low', description: 'Cookies are set without SameSite attribute.', recommendation: 'Add SameSite=Strict or SameSite=Lax.' })
-      }
-    }
-
-    // Technology detection
-    const server = headers.get('server')
-    if (server) {
-      findings.push({ category: 'Technology', title: 'Server header exposed', severity: 'low', description: `Server: ${server}`, recommendation: 'Consider removing the Server header to reduce information exposure.' })
-    }
-    const poweredBy = headers.get('x-powered-by')
-    if (poweredBy) {
-      findings.push({ category: 'Technology', title: 'X-Powered-By header exposed', severity: 'low', description: `X-Powered-By: ${poweredBy}`, recommendation: 'Remove X-Powered-By header to reduce fingerprinting.' })
-    }
-  } catch (e) {
-    findings.push({ category: 'HTTP Headers', title: 'Failed to fetch URL', severity: 'high', description: `Could not connect: ${(e as Error).message}`, recommendation: 'Verify the URL is accessible.' })
   }
+
+  // Cookie security
+  const setCookie = headers.get('set-cookie')
+  if (setCookie) {
+    if (!setCookie.toLowerCase().includes('httponly')) {
+      findings.push({ category: 'Cookies', title: 'Missing HttpOnly flag', severity: 'medium', description: 'Cookies are set without HttpOnly flag.', recommendation: 'Add HttpOnly flag to sensitive cookies.' })
+    }
+    if (!setCookie.toLowerCase().includes('secure')) {
+      findings.push({ category: 'Cookies', title: 'Missing Secure flag', severity: 'medium', description: 'Cookies are set without Secure flag.', recommendation: 'Add Secure flag to all cookies.' })
+    }
+    if (!setCookie.toLowerCase().includes('samesite')) {
+      findings.push({ category: 'Cookies', title: 'Missing SameSite flag', severity: 'low', description: 'Cookies are set without SameSite attribute.', recommendation: 'Add SameSite=Strict or SameSite=Lax.' })
+    }
+  }
+
+  // Technology detection
+  const server = headers.get('server')
+  if (server) {
+    findings.push({ category: 'Technology', title: 'Server header exposed', severity: 'low', description: `Server: ${server}`, recommendation: 'Consider removing the Server header to reduce information exposure.' })
+  }
+  const poweredBy = headers.get('x-powered-by')
+  if (poweredBy) {
+    findings.push({ category: 'Technology', title: 'X-Powered-By header exposed', severity: 'low', description: `X-Powered-By: ${poweredBy}`, recommendation: 'Remove X-Powered-By header to reduce fingerprinting.' })
+  }
+
   return findings
 }
 
 async function checkDNS(domain: string): Promise<Finding[]> {
   const findings: Finding[] = []
   try {
-    // Check MX
     const mxRes = await fetch(`https://dns.google/resolve?name=${domain}&type=MX`)
     const mxData = await mxRes.json()
     if (!mxData.Answer || mxData.Answer.length === 0) {
       findings.push({ category: 'DNS', title: 'No MX records', severity: 'info', description: 'No MX records found for this domain.', recommendation: 'Add MX records if email is expected.' })
     }
 
-    // Check TXT for SPF/DMARC
     const txtRes = await fetch(`https://dns.google/resolve?name=${domain}&type=TXT`)
     const txtData = await txtRes.json()
     const txtRecords = (txtData.Answer || []).map((a: any) => a.data).join(' ')
@@ -147,22 +223,15 @@ async function checkExposedPaths(baseUrl: string): Promise<Finding[]> {
 
       if (!res.ok) return
 
-      // Detect redirects: if final URL differs from requested URL, it's a soft 404 / redirect
+      // Detect redirects
       const finalUrl = res.url
-      if (finalUrl && finalUrl !== targetUrl) {
-        // The server redirected away — not a real exposed file
-        return
-      }
+      if (finalUrl && finalUrl !== targetUrl) return
 
-      // Content-type sanity check: sensitive files should not return HTML
       const contentType = (res.headers.get('content-type') || '').toLowerCase()
       const isHtmlResponse = contentType.includes('text/html')
 
-      // For non-info paths, an HTML response likely means a custom error/redirect page
       if (severity !== 'info' && isHtmlResponse) {
-        // Check content length — a real .env or .git/config is typically small and not HTML
         const body = await res.text()
-        // If it looks like a full HTML page, skip it
         if (body.includes('<!DOCTYPE') || body.includes('<html') || body.includes('<head')) {
           return
         }
@@ -187,9 +256,6 @@ async function checkExposedPaths(baseUrl: string): Promise<Finding[]> {
 async function checkSubdomains(domain: string): Promise<Finding[]> {
   const findings: Finding[] = []
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')
-    if (!supabaseUrl) return findings
-
     const crtUrl = `https://crt.sh/?q=%25.${encodeURIComponent(domain)}&output=json`
     const res = await fetch(crtUrl, { headers: { 'User-Agent': 'Dorks.me/1.0' } })
 
@@ -200,7 +266,6 @@ async function checkSubdomains(domain: string): Promise<Finding[]> {
         const names = (entry.name_value || '').split('\n')
         for (const name of names) {
           const clean = name.trim().replace(/^\*\./, '')
-          // Skip email addresses and invalid entries
           if (clean && clean !== domain && clean.endsWith(domain) && !clean.includes('@')) {
             subdomains.add(clean)
           }
@@ -227,20 +292,23 @@ async function checkSubdomains(domain: string): Promise<Finding[]> {
   return findings
 }
 
-function calculateGrade(findings: Finding[]): string {
+function calculateGrade(findings: Finding[]): { grade: string; score: number } {
   let score = 100
   for (const f of findings) {
-    if (f.severity === 'critical') score -= 20
-    else if (f.severity === 'high') score -= 10
-    else if (f.severity === 'medium') score -= 5
-    else if (f.severity === 'low') score -= 2
+    if (f.severity === 'critical') score -= 30
+    else if (f.severity === 'high') score -= 15
+    else if (f.severity === 'medium') score -= 8
+    else if (f.severity === 'low') score -= 3
+    // info = 0
   }
   score = Math.max(0, score)
-  if (score >= 90) return 'A'
-  if (score >= 80) return 'B'
-  if (score >= 65) return 'C'
-  if (score >= 50) return 'D'
-  return 'F'
+  let grade: string
+  if (score >= 90) grade = 'A'
+  else if (score >= 80) grade = 'B'
+  else if (score >= 65) grade = 'C'
+  else if (score >= 50) grade = 'D'
+  else grade = 'F'
+  return { grade, score }
 }
 
 Deno.serve(async (req) => {
@@ -260,9 +328,11 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: 'URL is required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
 
+    // Normalize: strip protocol, always use https://
+    const cleaned = url.trim().replace(/^https?:\/\//i, '')
     let parsedUrl: URL
     try {
-      parsedUrl = new URL(url.startsWith('http') ? url : `https://${url}`)
+      parsedUrl = new URL(`https://${cleaned}`)
     } catch {
       return new Response(JSON.stringify({ error: 'Invalid URL format' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
@@ -278,9 +348,9 @@ Deno.serve(async (req) => {
     ])
 
     const findings = [...headerFindings, ...dnsFindings, ...pathFindings, ...subdomainFindings]
-    const grade = calculateGrade(findings)
+    const { grade, score } = calculateGrade(findings)
 
-    return new Response(JSON.stringify({ url: baseUrl, domain, grade, findings, timestamp: new Date().toISOString() }), {
+    return new Response(JSON.stringify({ url: baseUrl, domain, grade, score, findings, timestamp: new Date().toISOString() }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (e) {
