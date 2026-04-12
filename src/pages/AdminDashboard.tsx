@@ -20,11 +20,20 @@ interface AdminUser {
   roles: string[];
 }
 
+interface AuditReport {
+  name: string;
+  created_at: string;
+  metadata: { size: number } | null;
+  folder: string;
+}
+
 export default function AdminDashboard() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [reports, setReports] = useState<AuditReport[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
